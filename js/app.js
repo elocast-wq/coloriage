@@ -3,10 +3,11 @@ import { toutLire, lireFond, enregistrer, enlever } from './stockage.js';
 import { charger } from './perso.js';
 import { Peinture, resumer, L, H } from './peinture.js';
 import { TAMPONS, imageTampon } from './tampons.js';
-import { image, TAILLES, AFFICHE_LIBRE, AFFICHE_GALERIE, FLECHE } from './outils.js';
+import { image, TAILLES, AFFICHE_LIBRE, AFFICHE_GALERIE, FLECHE, ECOUTER } from './outils.js';
 import { lire, noter, reglages } from './reglages.js';
 import { surveiller, bouton, appuiLong, estPaume, styletActif, contacts } from './gestes.js';
-import { numeroDe, marque, etiqueter, dire } from './numeros.js';
+import { numeroDe, marque, etiqueter, dire, direLettre } from './numeros.js';
+import { Guide, TRAIT, suivis, suivant, afficheLettres } from './lettres.js';
 import { ouvrirParents } from './parents.js';
 import * as sons from './sons.js';
 
@@ -16,11 +17,11 @@ const GESTES_MAX = 90, GESTES_GARDES = 50;   // on peut toujours annuler au moin
 
 const oeuvres = new Map();   // id -> œuvre, voir nouvelle()
 const nouvelle = (id, type, dessin) => ({ id, format: FORMAT, type, dessin, base: { couleurs: {}, crayon: {} }, actions: [], couvertes: {}, fini: false });
-let oeuvre = null, svg = null, page = null, peinture = null, couleur = 0, numero = 0;
+let oeuvre = null, svg = null, page = null, peinture = null, guide = null, couleur = 0, numero = 0;
 let animations = new Map();  // zone -> fonction qui termine l'animation
 const outil = { cases: lire('outil-cases') ?? 'remplir', libre: lire('outil-libre') ?? 'feutre', taille: Number(lire('taille') ?? 1), tampon: lire('tampon') ?? 'etoile' };
 if (!TAMPONS[outil.tampon]) outil.tampon = 'etoile';
-const outilActif = () => oeuvre.type === 'numeros' ? 'numeros' : outil[oeuvre.type];
+const outilActif = () => oeuvre.type === 'numeros' ? 'numeros' : oeuvre.type === 'trace' ? 'feutre' : outil[oeuvre.type];
 const numeros = () => FICHES[oeuvre.dessin].numeros;
 
 surveiller();
@@ -32,6 +33,7 @@ async function affiche(rayon) {
   if (RAYONS[rayon].couverture) { const i = new Image(); i.src = RAYONS[rayon].couverture; i.alt = ''; i.className = 'couverture'; return i; }
   if (rayon.startsWith('album-')) return chargerSvg(RAYONS[rayon].liste[0].id);
   if (rayon === 'libre') return AFFICHE_LIBRE;
+  if (rayon === 'lettres') return afficheLettres();
   if (rayon === 'numeros') return `<svg viewBox="0 0 1000 900" stroke-width="5"><path fill="#fff" stroke="none" d="M0 0H1000V900H0Z"/>${rond(0, 290, 210, '#ee3338')}${rond(1, 700, 450, '#4cc7f4')}${rond(2, 290, 690, '#ffd21f')}</svg>`;
   const id = { coloriage: 'loutre', chiffres: 'chiffre-3', carres: 'carre-coeur' }[rayon], s = await chargerSvg(id), f = FICHES[id];
   const teintes = f.numeros ?? [['#ee3338', [2]], ['#ffd21f', [3]], ['#4cc7f4', [4]], ['#8ed43f', [5]], ['#ff79b4', [6]]];
@@ -40,7 +42,7 @@ async function affiche(rayon) {
 }
 async function montrerAccueil() {
   const fixes = Object.keys(RAYONS).filter(r => !r.startsWith('album-')), noms = [...fixes, 'galerie', ...Object.keys(RAYONS).filter(r => r.startsWith('album-'))];
-  $('rayons').className = noms.length > 12 ? 'par20' : noms.length > 9 ? 'par12' : noms.length > 6 ? 'par9' : '';
+  $('rayons').className = noms.length > 12 ? 'par20' : noms.length > 9 ? 'par12' : noms.length > 8 ? 'par9' : 'par8';
   if (!$('rayons').children.length) $('rayons').append(...await Promise.all(noms.map(async nom => {
     const b = document.createElement('button'), cadre = document.createElement('span'), a = await affiche(nom);
     b.className = 'carte rayon'; b.dataset.rayon = nom; b.setAttribute('aria-label', nom); cadre.className = 'cadre';
@@ -103,6 +105,7 @@ async function quitterFeuille() {
   // Les coloriages d'avant une « feuille blanche » deviennent des œuvres à part dans la galerie.
   await mettreDeCote(o, p);
   garderVignette(o, p);
+  guide?.fermer(); guide = null;
   p.fermer(); peinture = null; feuille.replaceChildren();
 }
 const GESTES_A_GARDER = 3;   // une ou deux touches par erreur ne font pas une œuvre
@@ -149,6 +152,7 @@ async function montrerAtelier(dessin, type, id = `${type}:${dessin}`) {
   if (o.fond) peinture.suite(async () => { const png = await lireFond(o.id); await peinture?.lireFond(png); });
   if (o.fond || o.actions.length) peinture.rejouer(o.actions);
   accueil.hidden = choix.hidden = true; atelier.hidden = false;
+  if (type === 'trace') { guide = new Guide(page, FICHES[dessin]); guider(); direSaLettre(); }
   if (/^chiffre-/.test(dessin) && reglages.son) dire(Number(dessin.slice(8)) - 1, reglages.anglais ? 'en' : 'fr');
   noter('ouvert', id); noter('rayon', rayon ?? '');
   montrerBarre(); etatBoutons();
@@ -173,7 +177,8 @@ function alleger() {
   const o = oeuvre, vieux = o.actions.slice(0, o.actions.length - GESTES_GARDES);
   const copie = mettreDeCote(o, peinture, vieux, false);
   copie.then(() => peinture?.ouverte && oeuvre === o ? peinture.figer(vieux, png => {
-    o.base = resumer(o.base, vieux); o.actions.splice(0, vieux.length); o.fond = true;
+    const points = o.type === 'trace' && suivis(FICHES[o.dessin], vieux, o.base.points);
+    o.base = resumer(o.base, vieux); if (points) o.base.points = points; o.actions.splice(0, vieux.length); o.fond = true;
     enregistrer(o, png);
   }) : 0).finally(() => { allege = false; });
 }
@@ -191,6 +196,17 @@ function remplir(forme, x, y, c = COULEURS[couleur], groupe) {
   delete oeuvre.couvertes[z];
   ajouter(a); verifierFin();
 }
+/* ---------- Les lettres à suivre ---------- */
+const direSaLettre = () => reglages.son && direLettre(FICHES[oeuvre.dessin].lettre, reglages.anglais ? 'en' : 'fr');
+// Montre le prochain trait à suivre. Pas d'erreur possible : on attend simplement que le chemin soit recouvert.
+function guider(vientDeTracer) {
+  if (!guide || !oeuvre) return;
+  const f = FICHES[oeuvre.dessin], n = suivant(f, suivis(f, oeuvre.actions, oeuvre.base.points)), avant = guide.n;
+  n === avant ? guide.revenir() : guide.montrer(n);
+  if (!vientDeTracer) return;
+  if (n < 0 && !oeuvre.fini) { oeuvre.fini = true; enregistrer(oeuvre); feter(); direSaLettre(); } else if (n >= 0 && n !== avant) sons.sonBravo();
+}
+
 /* ---------- Par numéros ---------- */
 const couleursPosees = () => resumer(oeuvre.base, oeuvre.actions).couleurs;
 const complet = (n, posees) => numeros()[n][1].every(z => posees[z]);
@@ -233,13 +249,14 @@ function tamponner(x, y) {
   peinture.ajouter(a); ajouter(a);
 }
 function verifierFin() {
-  if (oeuvre.type === 'libre' || oeuvre.fini) return;
+  if (oeuvre.type === 'libre' || oeuvre.type === 'trace' || oeuvre.fini) return;
   const { couleurs } = resumer(oeuvre.base, oeuvre.actions);
   for (let z = 1; z <= zones(); z++) if (aColorier(z) && !couleurs[z] && !oeuvre.couvertes[z]) return;
   oeuvre.fini = true; enregistrer(oeuvre); feter();
 }
 // Une zone coloriée au crayon compte comme finie quand elle est presque toute recouverte.
 function mesurer(z) {
+  if (oeuvre.type === 'trace') return;
   const o = oeuvre, p = peinture;
   p.suite(async () => {
     const pleine = await p.couverture(z) >= .7, avant = !!o.couvertes[z];
@@ -274,12 +291,13 @@ function poserSurFeuille(e) {
     return;
   }
   finirTrait();
-  const nom = outilActif(), z = oeuvre.type === 'cases' ? forme?.dataset.zone ?? forme?.dataset.z : undefined;
+  const nom = outilActif(), lettre = oeuvre.type === 'trace', z = lettre ? '1' : oeuvre.type === 'cases' ? forme?.dataset.zone ?? forme?.dataset.z : undefined;
   if (oeuvre.type === 'cases' && !z) return;
   animations.get(z)?.();
   cadre = page.getBoundingClientRect();
-  const a = { k: 't', o: nom === 'magique' ? 'crayon' : nom, c: COULEURS[couleur], l: TAILLES[nom][outil.taille], g: Math.floor(Math.random() * 1e4), p: [] };
+  const a = { k: 't', o: nom === 'magique' ? 'crayon' : nom, c: COULEURS[couleur], l: lettre ? TRAIT : TAILLES[nom][outil.taille], g: Math.floor(Math.random() * 1e4), p: [] };
   if (z) a.z = z;
+  guide?.cacher();
   const o = oeuvre;
   geste = { a, id: e.pointerId, doigt, debut: performance.now(), x: e.clientX, y: e.clientY, chemin: 0, force: null, z };
   point(e);
@@ -338,12 +356,12 @@ function finirTrait() {
   if (!geste) return;
   const g = geste; geste = null;
   g.fini = true;
-  ajouter(g.a);
+  ajouter(g.a); guider(true);
 }
 function abandonner() {
   if (!geste) return;
   const g = geste; geste = null;
-  g.annule = true;
+  g.annule = true; guide?.revenir();
   if (g.a.o === 'gomme') peinture.rejouer(oeuvre.actions);
 }
 // L'iPad met l'application de côté en plein trait : on garde ce qui est dessiné.
@@ -368,7 +386,7 @@ bouton($('annuler'), () => {
   if (a.k !== 'f' || avant.crayon[a.z]) peinture.rejouer(oeuvre.actions);
   if (a.z) avant.crayon[a.z] ? mesurer(a.z) : delete oeuvre.couvertes[a.z];
   if (a.k === 'r') for (const z in avant.crayon) mesurer(z);
-  enregistrer(oeuvre); etatBoutons();
+  enregistrer(oeuvre); etatBoutons(); guider();
 });
 // Feuille blanche d'un simple appui ; « annuler » la reprend : rien n'est jamais perdu.
 bouton($('recommencer'), () => {
@@ -376,7 +394,7 @@ bouton($('recommencer'), () => {
   finirTrait(); terminerAnimations(); fermerTampons();
   oeuvre.fini = false; oeuvre.couvertes = {};
   const a = { k: 'r' };
-  peinture.ajouter(a); ajouter(a); toutPeindre(); sons.sonFeuille();
+  peinture.ajouter(a); ajouter(a); toutPeindre(); guider(); sons.sonFeuille();
 });
 appuiLong($('reglages'), 3000, () => ouvrirParents({
   oeuvres, galerie, vignette: async d => (await carte(d, d.type)).querySelector('.cadre'), image: imageDe,
@@ -404,6 +422,11 @@ async function imageDe(o) {
 function montrerBarre() {
   const libre = oeuvre.type === 'libre', b = [];
   if (oeuvre.type === 'numeros') return barre.replaceChildren();
+  if (oeuvre.type === 'trace') {   // réécouter la lettre et revoir le geste
+    const el = document.createElement('button'); el.id = 'ecouter'; el.setAttribute('aria-label', 'Écouter la lettre'); el.innerHTML = ECOUTER;
+    bouton(el, () => { if (!oeuvre) return; direSaLettre(); guide?.montrer(guide.n); });
+    return barre.replaceChildren(el);
+  }
   for (const nom of libre ? ['feutre', 'crayon', 'pinceau', 'gomme', 'tampon'] : ['remplir', 'magique']) {
     const el = document.createElement('button');
     el.dataset.outil = nom; el.setAttribute('aria-label', nom);

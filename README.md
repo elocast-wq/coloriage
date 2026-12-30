@@ -2,8 +2,9 @@
 
 Application de coloriage familiale (HTML, CSS, JavaScript, sans framework). Aucune donnée n'est envoyée : les coloriages restent sur l'iPad.
 
-- L'accueil propose cinq rayons (`RAYONS` dans `js/dessins.js`) : coloriage, par numéros, chiffres, carrés, dessin libre ; puis la galerie et les albums ajoutés par les parents
+- L'accueil propose six rayons (`RAYONS` dans `js/dessins.js`) : coloriage, par numéros, chiffres, lettres, carrés, dessin libre ; puis la galerie et les albums ajoutés par les parents
 - `dessins/`, `chiffres/` : dessins originaux, une zone à colorier par numéro `data-z` ; `fonds/` : fonds du dessin libre
+- `js/lettres.js` : les 26 lettres à suivre en pointillés (tracé, sens, guide animé)
 - `js/carres.js` : les mosaïques, une grille de 10 × 9 par dessin
 - `outils/dessins.py`, `outils/chiffres.py` : le tracé des dessins ; `python3 outils/catalogue.py` les fabrique, avec `js/catalogue.js` (couleurs par numéros)
 - `outils/dessiner.py` : le tracé des trois premiers dessins
@@ -12,5 +13,5 @@ Application de coloriage familiale (HTML, CSS, JavaScript, sans framework). Aucu
 - `js/parents.js`, `js/interface.js`, `js/sauvegarde.js` : espace parent, sauvegarde et restauration en un seul fichier
 - `bibliotheques/pdfjs/` : PDF.js 6.5.438 (Mozilla, licence Apache 2.0), chargé seulement à l'ouverture d'un PDF
 - `outils/safari.py` : captures avec WebKit, le moteur de Safari
-- `outils/tester.js`, `outils/tester-dessin.js`, `outils/tester-numeros.js`, `outils/tester-import.js`, `outils/tester-deux.js` : contrôles automatiques (Node et Playwright)
+- `outils/tester.js`, `outils/tester-dessin.js`, `outils/tester-numeros.js`, `outils/tester-import.js`, `outils/tester-deux.js`, `outils/tester-lettres.js` : contrôles automatiques (Node et Playwright)
 - À chaque publication, changer `VERSION` dans `sw.js`

@@ -1,15 +1,17 @@
 // Tout ce que l'on peut colorier, rangé par rayons. Règle : un contour fermé = une zone (data-z="1", "2"...).
 import { DESSINS, CHIFFRES } from './catalogue.js';
 import { CARRES, texteCarres } from './carres.js';
+import { LETTRES, texteLettre } from './lettres.js';
 const FONDS = ['blanche', 'mer', 'route', 'ciel', 'foret', 'espace', 'neige', 'ville', 'arcenciel'].map(id => ({ id, zones: 0 }));
 const range = (liste, dossier) => liste.map(d => ({ ...d, dossier }));
 const coloriages = range(DESSINS, 'dessins'), chiffres = range(CHIFFRES, 'chiffres'), carres = range(CARRES), fonds = range(FONDS, 'fonds');
-export const FICHES = Object.fromEntries([...coloriages, ...chiffres, ...carres, ...fonds].map(d => [d.id, d]));
-// type : la façon de colorier (cases, numeros ou libre). Un même dessin peut être dans deux rayons : ce sont deux œuvres.
+export const FICHES = Object.fromEntries([...coloriages, ...chiffres, ...LETTRES, ...carres, ...fonds].map(d => [d.id, d]));
+// type : la façon de colorier (cases, numeros, trace ou libre). Un même dessin peut être dans deux rayons : ce sont deux œuvres.
 export const RAYONS = {
   coloriage: { type: 'cases', liste: coloriages, parPage: 9 },
   numeros: { type: 'numeros', liste: coloriages, parPage: 9 },
   chiffres: { type: 'cases', liste: chiffres, parPage: 12 },
+  lettres: { type: 'trace', liste: LETTRES, parPage: 9 },
   carres: { type: 'numeros', liste: carres, parPage: 9 },
   libre: { type: 'libre', liste: fonds, parPage: 9 },
 };
@@ -28,6 +30,7 @@ const sources = new Map();
 let copie = 0;
 async function texte(f) {
   if (f.carre) return texteCarres(f);
+  if (f.lettre) return texteLettre(f);
   if (f.perso) return texteFeuille(f);
   const r = await fetch(`${f.dossier}/${f.id}.svg`);
   if (!r.ok) throw new Error(`dessin ${f.id}`);

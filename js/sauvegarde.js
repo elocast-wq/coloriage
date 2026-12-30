@@ -26,8 +26,8 @@ const numeros = l => l == null || Array.isArray(l) && l.length > 0 && l.length <
 const feuille = f => objet(f) && identifiant(f.id) && f.id.startsWith('feuille-') && identifiant(f.album) && Number.isInteger(f.zones) && f.zones > 0 && f.zones < 500 && Array.isArray(f.formes) && f.formes.length === f.zones && f.formes.every(chemin) && chemin(f.traits)
   && numeros(f.numeros) && objet(f.places) && Object.entries(f.places).every(([z, p]) => zone(z) && Array.isArray(p) && p.length === 5 && p.every(nombre)) && Array.from({ length: f.zones }, (_, i) => i + 1).every(z => f.places[z]);
 const album = a => objet(a) && identifiant(a.id) && a.id.startsWith('album-') && texte(a.nom, 40) && image(a.couverture);
-const oeuvre = o => objet(o) && identifiant(o.id) && identifiant(o.dessin) && o.format === FORMAT && ['cases', 'numeros', 'libre'].includes(o.type) && o.id.split('~')[0] === `${o.type}:${o.dessin}` && objet(o.base) && objet(o.base.couleurs) && Object.entries(o.base.couleurs).every(([z, c]) => zone(z) && teinte(c))
-  && objet(o.base.crayon) && Object.keys(o.base.crayon).every(zone) && objet(o.couvertes) && Array.isArray(o.actions) && o.actions.every(geste) && image(o.vignette);
+const oeuvre = o => objet(o) && identifiant(o.id) && identifiant(o.dessin) && o.format === FORMAT && ['cases', 'numeros', 'trace', 'libre'].includes(o.type) && o.id.split('~')[0] === `${o.type}:${o.dessin}` && objet(o.base) && objet(o.base.couleurs) && Object.entries(o.base.couleurs).every(([z, c]) => zone(z) && teinte(c))
+  && objet(o.base.crayon) && Object.keys(o.base.crayon).every(zone) && (o.base.points === undefined || Array.isArray(o.base.points) && o.base.points.every(l => Array.isArray(l) && l.every(Number.isInteger))) && objet(o.couvertes) && Array.isArray(o.actions) && o.actions.every(geste) && image(o.vignette);
 
 export async function lireSauvegarde(fichier) {
   const d = JSON.parse(await fichier.text());

@@ -1,7 +1,7 @@
 // Garde toute l'application sur l'iPad. Changer VERSION à chaque publication.
-const VERSION = 'marius-14';
+const VERSION = 'marius-15';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js', 'js/catalogue.js', 'js/carres.js', 'js/perso.js', 'js/feuilles.js', 'js/import.js', 'js/interface.js', 'js/sauvegarde.js',
+  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js', 'js/catalogue.js', 'js/carres.js', 'js/lettres.js', 'js/perso.js', 'js/feuilles.js', 'js/import.js', 'js/interface.js', 'js/sauvegarde.js',
   ...'pdf.js pdf.worker.js jbig2.wasm openjpeg.wasm qcms_bg.wasm'.split(' ').map(f => `bibliotheques/pdfjs/${f}`),
   ...'pelleteuse chat fusee loutre gateau phare tracteur sousmarin caserne camion escargot chateau dragon herisson hibou train arrosage pieuvre tortue cabane renard licorne robot ours'.split(' ').map(d => `dessins/${d}.svg`),
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `chiffres/chiffre-${n}.svg`),

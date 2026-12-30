@@ -42,7 +42,7 @@ async function exemples(b) {
   const pret = () => page.waitForFunction(() => /zones à colorier|même zone/.test(document.querySelector('.message')?.textContent ?? ''), null, { timeout: 20000 }).then(() => page.locator('.message').textContent());
   const table = nom => page.evaluate(nom => new Promise(ok => { const r = indexedDB.open('marius'); r.onsuccess = () => { r.result.transaction(nom).objectStore(nom).getAll().onsuccess = e => { ok(e.target.result.map(x => ({ ...x, png: undefined }))); r.result.close(); }; }; }), nom);
 
-  await ouvrir(); await photo('i0-accueil'); ok('accueil sans texte', (await page.evaluate(() => document.body.innerText)).trim() === ''); ok('accueil : 5 rayons et la galerie', await page.locator('.rayon').count() === 6);
+  await ouvrir(); await photo('i0-accueil'); ok('accueil sans texte', (await page.evaluate(() => document.body.innerText)).trim() === ''); ok('accueil : 6 rayons et la galerie', await page.locator('.rayon').count() === 7);
   await tape('[data-rayon=galerie]'); await page.waitForSelector('.fantome'); await photo('i0-galerie-vide'); ok('galerie vide : des cadres, aucun texte', (await page.evaluate(() => document.body.innerText)).trim() === '');
   await parents(); await photo('i1-menu');
 
@@ -90,7 +90,7 @@ async function exemples(b) {
   await tape(bouton('Retour')); await tape(bouton('Retour')); await tape(bouton('Retour aux dessins')); await page.waitForSelector('.rayon[data-rayon^=album]');
 
   // Chez Marius : les albums, sans texte.
-  await attendre(300); ok('accueil : les deux albums, sans texte', await page.locator('.rayon').count() === 8 && (await page.evaluate(() => document.body.innerText)).trim() === ''); await photo('i9-accueil');
+  await attendre(300); ok('accueil : les deux albums, sans texte', await page.locator('.rayon').count() === 9 && (await page.evaluate(() => document.body.innerText)).trim() === ''); await photo('i9-accueil');
   const boites = await page.evaluate(() => [...document.querySelectorAll('.rayon')].map(e => e.getBoundingClientRect()).every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight)); ok('toutes les cartes tiennent à l\'écran', boites);
   await page.setViewportSize({ width: 1024, height: 1366 }); await attendre(200); ok('et en portrait', await page.evaluate(() => [...document.querySelectorAll('.rayon')].map(e => e.getBoundingClientRect()).every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight))); await photo('i9-portrait'); await page.setViewportSize({ width: 1366, height: 1024 });
   const albums = await table('albums'), robots = albums.find(a => a.nom === 'Mes robots').id;

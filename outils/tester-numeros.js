@@ -106,7 +106,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     if (await page.locator('#atelier').isVisible()) { await tape('#maison'); await tape('#retour'); }
     const tient = () => page.evaluate(() => [...document.querySelectorAll('.carte,.rond:not(.cache),#points i')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
     const chevauche = () => page.evaluate(() => { const l = [...document.querySelectorAll('.carte,.rond:not(.cache)')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); return l.some((a, i) => l.some((b, j) => j > i && a.left < b.right - 6 && b.left < a.right - 6 && a.top < b.bottom - 6 && b.top < a.bottom - 6)); });
-    ok('accueil : 5 rayons et la galerie', await page.locator('.rayon').count() === 6); await attendre(300);
+    ok('accueil : 6 rayons et la galerie', await page.locator('.rayon').count() === 7); await attendre(300);
     for (const [forme, w, h] of [['paysage', 1366, 1024], ['portrait', 1024, 1366]]) {
       await page.setViewportSize({ width: w, height: h }); await attendre(300); await photo(`r-accueil-${forme}`);
       ok(`${forme}, accueil : tout tient à l’écran`, await tient() && !await chevauche());

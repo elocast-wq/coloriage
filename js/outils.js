@@ -7,6 +7,7 @@ export const IMAGES = {
   pinceau: '<path fill="#ffd98a" d="M28 34H36L35 60H29Z"/><path fill="#c9ccd4" d="M24 24H40V36H24Z"/><path fill="var(--couleur)" d="M24 24C18 16 28 12 32 3C36 12 46 16 40 24Z"/>',
   gomme: '<path fill="#ff9fc0" d="M8 38L34 12Q37 9 40 12L54 26Q57 29 54 32L34 52H20L8 42Q6 40 8 38Z"/><path fill="#fff" d="M8 38L20 26L40 46L34 52H20L8 42Q6 40 8 38Z"/><path fill="none" d="M44 56H58"/>',
 };
+export const ECOUTER = '<svg viewBox="0 0 64 64"><path fill="#ffd21f" d="M8 24H20L36 10V54L20 40H8Z"/><path fill="none" d="M44 22Q52 32 44 42M50 13Q64 32 50 51"/></svg>';
 export const image = nom => `<svg viewBox="0 0 64 64">${IMAGES[nom]}</svg>`;
 // Largeurs des trois ronds, sur une feuille de 1000 de large.
 export const TAILLES = { feutre: [12, 26, 52], crayon: [12, 24, 48], pinceau: [22, 46, 90], gomme: [36, 70, 130], tampon: [110, 180, 280], magique: [22, 38, 66] };

@@ -93,10 +93,12 @@ export class Peinture {
     let m = this.masques.get(z);
     if (m) { this.masques.delete(z); this.masques.set(z, m); return m; }
     let x0 = L, y0 = H, x1 = 0, y1 = 0;
-    for (const f of this.svg.querySelectorAll(`[data-z="${z}"]`)) { const b = f.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+    for (const f of this.svg.querySelectorAll(`[data-z="${z}"]`)) { const b = f.getBBox(), t = f.getAttribute('fill') === 'none' ? Number(f.getAttribute('stroke-width')) / 2 : 0; x0 = Math.min(x0, b.x - t); y0 = Math.min(y0, b.y - t); x1 = Math.max(x1, b.x + b.width + t); y1 = Math.max(y1, b.y + b.height + t); }
     x0 = Math.max(0, Math.floor(x0 - 2)); y0 = Math.max(0, Math.floor(y0 - 2)); x1 = Math.min(L, Math.ceil(x1 + 2)); y1 = Math.min(H, Math.ceil(y1 + 2));
     const s = this.svg.cloneNode(true);
     s.querySelectorAll('[data-z="copie"]').forEach(e => e.parentNode.remove());   // couleurs en train de s'étaler
+    const guide = s.querySelector('.guide');
+    if (guide) { guide.remove(); s.querySelectorAll('path:not([data-z])').forEach(e => e.setAttribute('stroke', '#000')); }   // une lettre : les pointillés se recouvrent, pas le contour
     s.setAttribute('width', L * E); s.setAttribute('height', H * E); s.setAttribute('stroke', '#000');
     for (const e of s.querySelectorAll('[fill]')) if (e.getAttribute('fill') !== 'none') e.setAttribute('fill', e.dataset.z === String(z) ? '#fff' : '#000');
     const image = new Image();

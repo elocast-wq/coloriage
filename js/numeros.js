@@ -32,11 +32,14 @@ export function etiqueter(svg, dessin) {
 // Le chiffre prononcé par la voix de l'iPad. Uniquement une voix installée sur l'appareil ; sans voix, on continue sans.
 const MOTS = { fr: ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'], en: ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'] };
 const REGIONS = { fr: 'fr-FR', en: 'en-GB' };
-export function dire(n, langue) {
+export const dire = (n, langue) => prononcer(MOTS[langue][n], langue);
+const NOMS = ['a', 'bé', 'cé', 'dé', 'e', 'effe', 'gé', 'ache', 'i', 'ji', 'ka', 'elle', 'emme', 'enne', 'o', 'pé', 'ku', 'erre', 'esse', 'té', 'u', 'vé', 'double vé', 'ixe', 'i grec', 'zède'];
+export const direLettre = (l, langue) => prononcer(langue === 'fr' ? NOMS[l.charCodeAt(0) - 97] : l.toUpperCase(), langue);
+function prononcer(mot, langue) {
   try {
     const s = window.speechSynthesis, toutes = s?.getVoices() ?? [], v = toutes.filter(v => v.localService && v.lang.toLowerCase().startsWith(langue));
     if (!s || toutes.length && !v.length) return false;
-    const m = new SpeechSynthesisUtterance(MOTS[langue][n]);
+    const m = new SpeechSynthesisUtterance(mot);
     m.lang = REGIONS[langue]; m.rate = .85; m.pitch = 1.1;
     const voix = v.find(v => v.default) ?? v.find(v => v.lang.replace('_', '-') === REGIONS[langue]) ?? v[0];
     if (voix) { m.voice = voix; m.lang = voix.lang; }

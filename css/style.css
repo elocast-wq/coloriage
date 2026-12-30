@@ -15,7 +15,7 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 /* choisir */
 #accueil{display:grid;place-items:center}
 #rayons{display:flex;flex-wrap:wrap;gap:44px;align-items:center;justify-content:center;--large:min(28vw,42vh)}
-#rayons.par9{--large:min(25vw,25vh);gap:26px 36px;max-width:calc(3*var(--large) + 90px)}#rayons.par12{--large:min(21vw,25vh);gap:24px 30px;max-width:calc(4*var(--large) + 110px)}
+#rayons.par8{--large:min(21.5vw,36vh);gap:36px 26px;max-width:calc(4*var(--large) + 90px)}#rayons.par9{--large:min(25vw,25vh);gap:26px 36px;max-width:calc(3*var(--large) + 90px)}#rayons.par12{--large:min(21vw,25vh);gap:24px 30px;max-width:calc(4*var(--large) + 110px)}
 #rayons.par20{--large:min(17vw,20vh);gap:16px 20px;max-width:calc(5*var(--large) + 90px)}
 #choix{display:grid;gap:0 18px;grid-template:104px minmax(0,1fr) 104px 24px/104px minmax(0,1fr) 104px;place-items:center}
 #retour{grid-area:1/1}#avant{grid-area:2/1}#apres{grid-area:2/3}#cartes{grid-area:1/2/4/3}#points{grid-area:4/2}
@@ -49,7 +49,7 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 #feuille{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
 .page{position:relative;width:min(100cqw - 28px,(100cqh - 24px)*10/9);aspect-ratio:10/9;border-radius:34px;box-shadow:0 0 0 10px var(--papier),var(--ombre);touch-action:none}
 .page>*{position:absolute;inset:0;width:100%;height:100%;border-radius:34px}
-.page>svg{background:#fff}.page>canvas{pointer-events:none}
+.page>svg{background:#fff}.page>.demo{background:none;pointer-events:none;transition:opacity .25s}.demo.repos{opacity:0}.carte.trace .guide{opacity:.9}.page>canvas{pointer-events:none}
 
 /* outils de dessin */
 #barre{display:flex;justify-content:center;align-items:center;gap:clamp(6px,1.4vw,18px)}
@@ -94,7 +94,7 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
   #choix{grid-template:104px minmax(0,1fr) 104px/104px minmax(0,1fr) 104px;gap:18px 0}
   #cartes{grid-area:2/1/3/4;--large:min((100vw - 110px)/var(--col),((100vh - 330px)/var(--lig) - 24px)*1.1)}#cartes.par12{--col:3;--lig:4}
   #avant{grid-area:3/1}#apres{grid-area:3/3}#points{grid-area:3/2}
-  #rayons{--large:min(42vw,27vh)}#rayons.par9{--large:min(28vw,23vh)}#rayons.par12{--large:min(27vw,20vh);max-width:calc(3*var(--large) + 80px)}#rayons.par20{--large:min(21vw,15.5vh);max-width:calc(4*var(--large) + 70px)}
+  #rayons{--large:min(42vw,27vh)}#rayons.par8{--large:min(40vw,20.5vh);max-width:calc(2*var(--large) + 60px);gap:24px 36px}#rayons.par9{--large:min(28vw,23vh)}#rayons.par12{--large:min(27vw,20vh);max-width:calc(3*var(--large) + 80px)}#rayons.par20{--large:min(21vw,15.5vh);max-width:calc(4*var(--large) + 70px)}
   .numeros #palette{grid-template:1fr/none;grid-auto-columns:minmax(0,1fr)}
 }
 .remue{animation:remue .4s}
