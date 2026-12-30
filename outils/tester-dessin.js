@@ -111,8 +111,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await doigt([100, 400], [500, 400]); ok('juste après le stylet : les doigts sont ignorés', (await dessines()).total === n);
     await tape('#maison'); await attendre(300); await tape('#retour'); await attendre(300);
     // Espace parent
-    const [gx, gy] = await centre('#reglages'); await souris('mousePressed', gx, gy); await attendre(2000); await souris('mouseReleased', gx, gy); await attendre(100); ok('appui de 2 s : l’espace parent reste fermé', await page.locator('#parents').isHidden());
-    await souris('mousePressed', gx, gy); await attendre(3200); await souris('mouseReleased', gx, gy); await attendre(150); ok('appui de 3 s : code demandé', await page.locator('.code').isVisible()); await photo('p1-code');
+    await tape('#reglages'); await attendre(150); ok('un simple appui : code demandé', await page.locator('.code').isVisible()); await photo('p1-code');
     const touche = c => tape(`.clavier button:has-text("${c}")`);
     for (const c of '1234') await touche(c); await attendre(500);
     ok('mauvais code : reste fermé', await page.locator('.clavier').isVisible());

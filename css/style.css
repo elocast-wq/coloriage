@@ -35,8 +35,8 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 .cadre>svg{stroke-width:14}.carte.numeros .cadre>svg[stroke-width="5"]{stroke-width:6}
 .rayon .cadre>svg{background:#fff}.rayon svg[stroke-width="5"]{stroke-width:5}
 .carte.libre .cadre>svg{stroke:none}
-#reglages{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;padding:12px;opacity:.3;transition:opacity .2s,transform 3s linear}
-#reglages.appui{opacity:.8;transform:scale(1.5)}
+#reglages{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;padding:12px;opacity:.3;transition:opacity .2s,transform .12s}
+#reglages.appui{opacity:.8;transform:scale(.9)}
 
 /* colorier */
 #atelier{display:grid;gap:18px;grid-template:minmax(0,1fr) 104px/104px minmax(0,1fr) 270px}

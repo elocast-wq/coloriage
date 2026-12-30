@@ -35,7 +35,7 @@ async function exemples(b) {
   const parents = async () => {
     if (await page.locator('#atelier').isVisible()) { await tape('#maison'); await page.waitForSelector('#choix:not([hidden])'); }
     if (await page.locator('#choix').isVisible()) { await tape('#retour'); await page.waitForSelector('#accueil:not([hidden])'); }
-    const r = await page.locator('#reglages').boundingBox(); await page.mouse.move(r.x + 20, r.y + 20); await page.mouse.down(); await attendre(3100); await page.mouse.up();
+    const r = await page.locator('#reglages').boundingBox(); await page.mouse.move(r.x + 20, r.y + 20); await page.mouse.down(); await attendre(60); await page.mouse.up();
     await titre('Espace parent'); for (const c of '0411') await tape(page.locator('.clavier button', { hasText: c }).first()); await page.waitForSelector('.ligne.va');
   };
   const choisir = async (declencheur, fichier) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), tape(declencheur)]); await c.setFiles(fichier); };

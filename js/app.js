@@ -5,7 +5,7 @@ import { Peinture, resumer, L, H } from './peinture.js';
 import { TAMPONS, imageTampon } from './tampons.js';
 import { image, TAILLES, AFFICHE_LIBRE, FLECHE, ECOUTER } from './outils.js';
 import { lire, noter, reglages } from './reglages.js';
-import { surveiller, bouton, appuiLong, estPaume, styletActif, contacts } from './gestes.js';
+import { surveiller, bouton, estPaume, styletActif, contacts } from './gestes.js';
 import { numeroDe, marque, etiqueter, dire, direLettre, feliciter } from './numeros.js';
 import { Guide, traitDe, suivis, suivant, afficheLettres } from './lettres.js';
 import { Vie, placer } from './vivants.js';
@@ -438,7 +438,7 @@ bouton($('recommencer'), () => {
   const a = { k: 'r' };
   peinture.ajouter(a); ajouter(a); toutPeindre(); guider(); reveiller(); sons.sonFeuille();
 });
-appuiLong($('reglages'), 3000, () => ouvrirParents({
+bouton($('reglages'), () => ouvrirParents({
   oeuvres, galerie, vignette: async d => (await carte(d, d.type)).querySelector('.cadre'), image: imageDe,
   async supprimer(ids) { for (const id of ids) oeuvres.delete(id); await enlever('oeuvres', ...ids); },
   async relire() { oeuvres.clear(); await lireOeuvres(); },

@@ -7,7 +7,7 @@ let echecs = 0; const ok = (n, v, i = '') => { if (!v) echecs++; console.log(v ?
   const page = await b.newPage({ viewport: { width: 1366, height: 1024 }, hasTouch: true }); page.on('pageerror', e => erreurs.push(e.message)); page.on('console', m => m.type() === 'warning' && !/willReadFrequently/.test(m.text()) && erreurs.push(m.text()));
   const attendre = ms => page.waitForTimeout(ms), photo = async n => { if (captures) { await attendre(200); await page.screenshot({ path: path.join(captures, n + '.png') }); } }, table = t => page.evaluate(async t => (await import('./js/stockage.js')).toutLire(t), t);
   const bouton = t => page.locator('#parents button', { hasText: t }).first(), titre = t => page.waitForSelector(`#parents h1:text("${t}")`, { timeout: 30000 }), v = n => page.locator('.vignettes button').nth(n);
-  const parents = async () => { const g = await page.locator('#reglages').boundingBox(); await page.mouse.move(g.x + 20, g.y + 20); await page.mouse.down(); await attendre(3100); await page.mouse.up(); for (const k of '0411') await page.locator('.clavier button', { hasText: k }).first().click(); await bouton('Albums et feuilles').click(); };
+  const parents = async () => { const g = await page.locator('#reglages').boundingBox(); await page.mouse.move(g.x + 20, g.y + 20); await page.mouse.down(); await attendre(60); await page.mouse.up(); for (const k of '0411') await page.locator('.clavier button', { hasText: k }).first().click(); await bouton('Albums et feuilles').click(); };
   await page.goto(url); await page.waitForSelector('.rayon svg');
   // Douze feuilles dessinées au trait tremblé, comme une petite image agrandie ; une est déjà coloriée.
   await page.evaluate(async () => {

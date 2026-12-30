@@ -46,17 +46,3 @@ export function bouton(el, action) {
   };
   el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
 }
-export function appuiLong(el, duree, action) {
-  let doigt = null, minuteur = 0;
-  el.addEventListener('pointerdown', e => {
-    if (estPaume(e) || doigt !== null) return;
-    doigt = e.pointerId; el.setPointerCapture(doigt); el.classList.add('appui');
-    minuteur = setTimeout(() => { minuteur = 0; el.classList.remove('appui'); action(); }, duree);
-  });
-  const fin = e => {
-    if (e.pointerId !== doigt) return;
-    doigt = null; el.classList.remove('appui');
-    if (minuteur) { clearTimeout(minuteur); minuteur = 0; remuer(el); }
-  };
-  el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
-}
