@@ -85,7 +85,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
         if (window.image) for (const [x, y, z] of interieur) {
           // Couleur changée ET unie autour du point : vraie peinture, pas un simple lissage du trait.
           const k = y * i.width + x;
-          if (p[k] !== image[k] && [1, -1, i.width, -i.width].every(n => p[k + n] === p[k])) v[z] = (v[z] || 0) + 1;
+          if ([0, 8, 16].some(o => Math.abs((p[k] >> o & 255) - (image[k] >> o & 255)) > 6) && [1, -1, i.width, -i.width].every(n => p[k + n] === p[k])) v[z] = (v[z] || 0) + 1;
         }
         window.image = p; return v;
       }, b); };
@@ -125,16 +125,13 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   await T('touchStart', [{ x: p.x, y: p.y }]); await T('touchMove', [{ x: p.x + 80, y: p.y }]); await T('touchEnd', []); await page.waitForTimeout(350);
   ok('main qui glisse : aucune trace', await etat() === a);
   await doigt('.pastille:nth-child(9)'); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400);
-  ok('tape du doigt : la zone se colorie', (await couleurs())[1] === '#ff79b4');
+  ok('tape du doigt : la zone se colorie', (await couleurs())[1] === '#9c623c');
   await doigt('#annuler'); ok('et s’annule', await etat() === a);
   const bt = await page.locator('button:visible').evaluateAll(l => Math.min(...l.map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))));
   ok('boutons de 80 px au moins', bt >= 80, `${bt} px`);
-  await doigt('#recommencer'); ok('appui court sur recommencer : rien', JSON.stringify(await couleurs()) === a);
-  const [rx, ry] = await centre('#recommencer');
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: rx, y: ry, button: 'left', buttons: 1, clickCount: 1, pointerType: 'pen' });
-  await page.waitForTimeout(1200); await photo('4-recommencer'); await page.waitForTimeout(1100);
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: rx, y: ry, button: 'left', clickCount: 1, pointerType: 'pen' });
-  ok('appui de 2 s : feuille blanche', Object.values(await couleurs()).every(c => c === '#fff'));
+  await doigt('#recommencer'); await page.waitForTimeout(100); await photo('4-recommencer');
+  ok('un simple appui : feuille blanche', Object.values(await couleurs()).every(c => c === '#fff'));
+  await doigt('#recommencer');   // un deuxième appui ne change rien : un seul « annuler » suffit
   await doigt('#annuler'); ok('annuler retrouve le dessin effacé', JSON.stringify(await couleurs()) === a);
   const ref = await couleurs();
   for (let i = 0; i < 25; i++) { const b = await page.locator('.pastille').nth(i % 2 + 2).boundingBox(); await stylet(b.x + 40, b.y + 60); await stylet(p.x, p.y); }
@@ -143,7 +140,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
 
   // Dernier geste puis fermeture brutale, sans attendre.
   { const b = await page.locator('.pastille').nth(8).boundingBox(); await stylet(b.x + 40, b.y + 60); await stylet(p.x, p.y); await page.waitForTimeout(60); }
-  a = JSON.stringify({ ...ref, 1: '#ff79b4' });
+  a = JSON.stringify({ ...ref, 1: '#9c623c' });
   await page.setViewportSize({ width: 1024, height: 1366 }); await page.waitForTimeout(400);
   ok('rotation : dessin gardé', JSON.stringify(await couleurs()) === a); await photo('5-portrait');
   const dedans = await page.evaluate(() => [...document.querySelectorAll('#atelier button,#feuille svg')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
@@ -153,7 +150,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   ctx = await chromium.launchPersistentContext(profil, options); await ouvrir();
   ok('fermée puis rouverte sans réseau : dessin retrouvé', JSON.stringify(await couleurs()) === a);
   { const b = await page.locator('.pastille').nth(3).boundingBox(); await stylet(b.x + 40, b.y + 60); await stylet(p.x, p.y); await page.waitForTimeout(300); await page.reload(); await page.waitForSelector('#feuille svg'); }
-  ok('enregistre sans réseau', (await couleurs())[1] === '#8ed43f');
+  ok('enregistre sans réseau', (await couleurs())[1] === '#ff8a1f');
   await doigt('#maison'); await page.setViewportSize({ width: 1024, height: 1366 }); await photo('6-choisir-portrait');
   }
   ok('aucune requête vers un autre site', !ailleurs.length, ailleurs.join(' ')); ok('aucune erreur', !erreurs.length, erreurs.join(' | '));

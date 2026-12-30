@@ -229,8 +229,8 @@ bouton($('annuler'), () => {
   if (a.k === 'r') for (const z in avant.crayon) mesurer(z);
   enregistrer(oeuvre); etatBoutons();
 });
-// « Recommencer » s'annule aussi : rien n'est jamais perdu.
-appuiLong($('recommencer'), 2000, () => {
+// Feuille blanche d'un simple appui ; « annuler » la reprend : rien n'est jamais perdu.
+bouton($('recommencer'), () => {
   if (!oeuvre || !oeuvre.actions.length && !Object.keys(oeuvre.base.couleurs).length && !oeuvre.fond || oeuvre.actions.at(-1)?.k === 'r') return;
   finirTrait(); terminerAnimations(); fermerTampons();
   oeuvre.fini = false; oeuvre.couvertes = {};
@@ -298,7 +298,7 @@ function feter() {
   page.animate([{ transform: 'none' }, { transform: 'scale(1.03) rotate(-1.5deg)' }, { transform: 'scale(1.03) rotate(1.5deg)' }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' });
   for (let i = 0; i < 42; i++) {
     const t = document.createElement('i'), d = 18 + Math.random() * 46, a = Math.random() * Math.PI * 2, l = taille * (.25 + Math.random() * .45);
-    Object.assign(t.style, { width: `${d}px`, height: `${d}px`, background: COULEURS[i % 11], left: `${r.left + r.width / 2 - d / 2}px`, top: `${r.top + r.height / 2 - d / 2}px` });
+    Object.assign(t.style, { width: `${d}px`, height: `${d}px`, background: COULEURS[i % 21], left: `${r.left + r.width / 2 - d / 2}px`, top: `${r.top + r.height / 2 - d / 2}px` });
     $('fete').append(t);
     const x = Math.cos(a) * l, y = Math.sin(a) * l;
     t.animate([{ transform: 'scale(0)' }, { transform: `translate(${x}px,${y - 40}px) scale(1.1)`, offset: .4, easing: 'ease-in' }, { transform: `translate(${x * 1.1}px,${y + taille * .35}px) scale(.2)`, opacity: 0 }],

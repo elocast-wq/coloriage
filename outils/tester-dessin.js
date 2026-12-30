@@ -48,6 +48,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await tape('.pastille:nth-child(6)'); await trait([[400, 60], [900, 60], [100, 330], [900, 700]]); await attendre(400);
     d = await dessines(); ok('trait parti du ciel : rien sur la pelleteuse', Object.keys(d.v).every(z => z === '1' || z === zs[0]), JSON.stringify(d.v));
     await photo('m2-ciel');
+    { const e = await empreinte(); await tape('#recommencer'); await attendre(400); const vide = ecart(e, await empreinte()); await tape('#annuler'); await attendre(500); ok('feuille blanche efface le crayon, annuler le rend', vide > 500 && ecart(e, await empreinte()) < 20, `${vide} puis ${ecart(e, await empreinte())}`); }
     await tape('#annuler'); await attendre(500); ok('annuler enlève seulement le dernier trait', ecart(e1, await empreinte()) < 20, `écart ${ecart(e1, await empreinte())}`);
     await page.reload(); await pret(); await attendre(900); ok('rouvert : crayon identique', ecart(e1, await empreinte()) < 20);
     // Remplir par-dessus le crayon, puis annuler.

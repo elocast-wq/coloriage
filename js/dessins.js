@@ -5,8 +5,12 @@ export const DESSINS = [
   { id: 'dragon', zones: 24 },
 ];
 export const FONDS = ['blanche', 'route', 'mer', 'ciel'].map(id => ({ id }));
-export const COULEURS = ['#ee3338', '#ff8a1f', '#ffd21f', '#8ed43f', '#1f9e4c', '#4cc7f4',
-  '#2a62e0', '#8f4fe0', '#ff79b4', '#9c623c', '#ffcfa3', '#8b91a0'];
+// 24 couleurs, rangées par familles de trois.
+export const COULEURS = [
+  '#ee3338', '#a81f2d', '#ff7b6b',  '#ff8a1f', '#ffb95e', '#ffcfa3',
+  '#ffd21f', '#fff07a', '#9c623c',  '#8ed43f', '#1f9e4c', '#0f5f3a',
+  '#1fc4b4', '#4cc7f4', '#b5e6fa',  '#2a62e0', '#1b2f7a', '#b9a2f5',
+  '#8f4fe0', '#ff79b4', '#d6278f',  '#8b91a0', '#38343f', '#ffffff'];
 
 const NS = 'http://www.w3.org/2000/svg';
 const sources = new Map();
