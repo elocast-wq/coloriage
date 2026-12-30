@@ -30,7 +30,7 @@ export function ouvrirParents(lien) {
 function menu() {
   const va = (titre, detail, action) => boutonTexte('ligne va', titre, action, detail);
   montrer(false, 'Espace parent',
-    va('Ajouter un coloriage', 'Un PDF, une image ou la photo d\'une page.', () => importer(menu)),
+    va('Ajouter des coloriages', 'Un ou plusieurs dessins : images, photos ou PDF.', () => importer(menu)),
     va('Albums et feuilles', `${feuilles.size ? pluriel(feuilles.size, 'feuille ajoutée', 'feuilles ajoutées') : 'Vos coloriages ajoutés'}. Noms, couvertures, numéros.`, montrerAlbums),
     va('Œuvres de Marius', 'Enregistrer dans Photos, imprimer ou supprimer.', () => montrerOeuvres(0)),
     va('Réglages', 'Doigt, sons, chiffres en anglais.', montrerReglages),
@@ -62,7 +62,7 @@ function grille(choses, nom, vignette, action) {
 function montrerAlbums() {
   const l = [...albums.values()].sort((a, b) => a.creeLe - b.creeLe);
   montrer(true, 'Albums et feuilles', l.length ? grille(l, a => `${a.nom} (${feuillesDe(a.id).length})`, vignetteAlbum, montrerAlbum) : creer('p', '', 'Pas encore d\'album. Il se crée quand vous ajoutez votre premier coloriage.'),
-    rangee(boutonTexte('fort', 'Ajouter un coloriage', () => importer(montrerAlbums)), feuilles.size && boutonTexte('doux', 'Envoyer vers un autre iPad', envoyerFeuilles), boutonTexte('doux', 'Retour', menu)));
+    rangee(boutonTexte('fort', 'Ajouter des coloriages', () => importer(montrerAlbums)), feuilles.size && boutonTexte('doux', 'Envoyer vers un autre iPad', envoyerFeuilles), boutonTexte('doux', 'Retour', menu)));
 }
 function montrerAlbum({ id }) {
   const a = albums.get(id), l = feuillesDe(id), ici = () => montrerAlbum(a), nom = creer('input'); nom.type = 'text'; nom.maxLength = 40; nom.value = a.nom;

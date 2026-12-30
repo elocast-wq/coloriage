@@ -21,9 +21,9 @@ export const patienter = texte => montrer(false, texte, creer('div', 'attente'))
 export const rangee = (...b) => { const r = creer('div', 'rangee'); r.append(...b.filter(Boolean)); return r; };
 export const message = (titre, texte, ...boutons) => montrer(false, titre, creer('p', '', texte), ...boutons);
 export const confirmer = (titre, texte, oui, action, non) => message(titre, texte, boutonTexte('danger', oui, b => { b.disabled = true; action(); }), boutonTexte('doux', 'Annuler', non));
-export function choisirFichier(accept, suite) {
-  const i = creer('input'); i.type = 'file'; i.accept = accept; i.hidden = true;
-  i.addEventListener('change', () => { const f = i.files[0]; i.remove(); if (f) suite(f); });
+export function choisirFichier(accept, suite, plusieurs = false) {
+  const i = creer('input'); i.type = 'file'; i.accept = accept; i.multiple = plusieurs; i.hidden = true;
+  i.addEventListener('change', () => { const l = [...i.files]; i.remove(); if (l.length) suite(plusieurs ? l : l[0]); });
   document.querySelectorAll('body>input[type=file]').forEach(e => e.remove());
   document.body.append(i); i.click();
 }

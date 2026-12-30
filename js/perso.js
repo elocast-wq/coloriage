@@ -23,4 +23,5 @@ export async function charger() {
   rafraichir();
 }
 export async function garder(table, chose) { await ranger(table, chose); (table === 'albums' ? albums : feuilles).set(chose.id, chose); rafraichir(); }
+export async function garderFeuilles(liste) { await ranger('feuilles', ...liste); for (const f of liste) feuilles.set(f.id, f); rafraichir(); }
 export async function jeter(table, id) { await enlever(table, id); (table === 'albums' ? albums : feuilles).delete(id); oublierSvg(id); rafraichir(); }

@@ -35,8 +35,8 @@ const pret=async()=>{for(let i=0;i<100;i++){const t=document.querySelector('.mes
 '''
 if exemples: ETAPES = [
  ('s5-photo', IMPORT + '''await dodo(1500);const r=document.querySelector('#reglages');ev(r,'pointerdown',...c(r));await dodo(3200);ev(r,'pointerup',...c(r));for(const k of '0411'){b(k).click();await dodo(60)}
- await fichier('photo.jpg');await va('Ajouter un coloriage');return await pret();'''),
- ('s6-pdf', IMPORT + '''await va('Annuler');await fichier('feuilles.pdf');await va('Ajouter un coloriage');for(let i=0;i<100&&document.querySelectorAll('.vignettes canvas').length<3;i++)await dodo(100);return document.querySelectorAll('.vignettes canvas').length;'''),
+ await fichier('photo.jpg');await va('Ajouter des coloriages');return await pret();'''),
+ ('s6-pdf', IMPORT + '''await va('Annuler');await fichier('feuilles.pdf');await va('Ajouter des coloriages');for(let i=0;i<100&&document.querySelectorAll('.vignettes canvas').length<3;i++)await dodo(100);return document.querySelectorAll('.vignettes canvas').length;'''),
  ('s7-page', IMPORT + '''await va('Page 3');return await pret();'''),
  ('s8-colorier', IMPORT + '''await va('Continuer');for(let i=0;i<60&&!document.querySelector('#parents input[type=text]');i++)await dodo(100);document.querySelector('#parents input[type=text]').value='Ours';await va('Créer l');await va('Terminer');await va('Retour aux dessins');await dodo(800);
  await tape('[data-rayon^=album]');await dodo(600);await tape('#cartes .carte');await dodo(900);await tape('[data-outil=remplir]');const s=document.querySelector('.page').getBoundingClientRect();for(const[i,x,y]of[[1,300,300],[4,300,560],[7,500,700],[10,760,400],[14,40,40]]){await tape('.pastille:nth-child('+i+')');await pose(s.left+x/1000*s.width,s.top+y/900*s.height)}await tape('[data-outil=magique]');await dodo(300);
