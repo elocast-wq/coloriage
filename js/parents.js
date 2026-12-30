@@ -1,26 +1,26 @@
-// Espace parent : une multiplication, puis les réglages.
+// Espace parent : un code, puis les réglages.
 import { bouton, remuer } from './gestes.js';
 import { reglages, regler } from './reglages.js';
 
+const CODE = '0411';   // une barrière pour enfant, pas une protection : ce fichier est public
 const ecran = document.getElementById('parents');
 const creer = (nom, classe, texte) => { const e = document.createElement(nom); if (classe) e.className = classe; if (texte !== undefined) e.textContent = texte; return e; };
 const fermer = () => { ecran.hidden = true; ecran.replaceChildren(); };
 function boutonTexte(classe, texte, action) { const b = creer('button', classe, texte); bouton(b, () => action(b)); return b; }
 
 export function ouvrirParents() {
-  const a = 3 + Math.floor(Math.random() * 7), b = 3 + Math.floor(Math.random() * 7), attendu = String(a * b);
-  const boite = creer('div', 'boite'), calcul = creer('p', 'calcul'), clavier = creer('div', 'clavier');
+  const boite = creer('div', 'boite'), points = creer('p', 'code'), clavier = creer('div', 'clavier');
   let saisie = '';
-  const montrer = () => { calcul.textContent = `${a} × ${b} = ${saisie || '?'}`; };
+  const montrer = () => { points.textContent = '●'.repeat(saisie.length) + '○'.repeat(CODE.length - saisie.length); };
   const touche = c => {
     saisie = c === '⌫' ? saisie.slice(0, -1) : saisie + c;
     montrer();
-    if (saisie === attendu) montrerReglages();
-    else if (saisie.length >= attendu.length) { remuer(calcul); saisie = ''; setTimeout(montrer, 400); }
+    if (saisie === CODE) montrerReglages();
+    else if (saisie.length >= CODE.length) { remuer(points); saisie = ''; setTimeout(montrer, 400); }
   };
   for (const c of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0']) clavier.append(boutonTexte('', c, () => touche(c)));
   montrer();
-  boite.append(creer('h1', '', 'Espace parent'), creer('p', '', 'Un petit calcul pour entrer :'), calcul, clavier, boutonTexte('fermer', 'Retour aux dessins', fermer));
+  boite.append(creer('h1', '', 'Espace parent'), creer('p', '', 'Entrez le code :'), points, clavier, boutonTexte('fermer', 'Retour aux dessins', fermer));
   ecran.replaceChildren(boite); ecran.hidden = false;
 }
 function montrerReglages() {

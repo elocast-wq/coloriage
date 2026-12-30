@@ -111,11 +111,11 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await tape('#maison'); await attendre(300);
     // Espace parent
     const [gx, gy] = await centre('#reglages'); await souris('mousePressed', gx, gy); await attendre(2000); await souris('mouseReleased', gx, gy); await attendre(100); ok('appui de 2 s : l’espace parent reste fermé', await page.locator('#parents').isHidden());
-    await souris('mousePressed', gx, gy); await attendre(3200); await souris('mouseReleased', gx, gy); await attendre(150); ok('appui de 3 s : calcul demandé', await page.locator('.calcul').isVisible()); await photo('p1-calcul');
-    const [a, b] = (await page.locator('.calcul').innerText()).match(/\d+/g).map(Number), touche = c => tape(`.clavier button:has-text("${c}")`);
-    for (const c of String(a * b).length > 1 ? '11' : '1') await touche(c); await attendre(500);
-    if (a * b !== 11) ok('mauvaise réponse : reste fermé', await page.locator('.clavier').isVisible());
-    for (const c of String(a * b)) await touche(c); await attendre(200); ok('bonne réponse : réglages ouverts', await page.locator('[role=switch]').count() === 2); await photo('p2-reglages');
+    await souris('mousePressed', gx, gy); await attendre(3200); await souris('mouseReleased', gx, gy); await attendre(150); ok('appui de 3 s : code demandé', await page.locator('.code').isVisible()); await photo('p1-code');
+    const touche = c => tape(`.clavier button:has-text("${c}")`);
+    for (const c of '1234') await touche(c); await attendre(500);
+    ok('mauvais code : reste fermé', await page.locator('.clavier').isVisible());
+    for (const c of '0411') await touche(c); await attendre(200); ok('bon code : réglages ouverts', await page.locator('[role=switch]').count() === 2); await photo('p2-reglages');
     await tape('[role=switch]'); await tape('.fermer'); await tape('[data-dessin=blanche]'); await attendre(5300); await viser(); n = (await dessines()).total;
     await doigt([100, 600], [500, 600]); ok('réglage « doigt » désactivé : le doigt ne dessine plus', (await dessines()).total === n);
     await trait([[100, 700], [500, 700]]); ok('mais le stylet oui', (await dessines()).total > n);
