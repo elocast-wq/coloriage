@@ -24,7 +24,29 @@ const surveiller = e => {
 for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(t, surveiller, { capture: true, passive: true });
 // Pendant que le stylet dessine, un contact de la main ne doit déclencher aucun bouton.
 const estPaume = e => e.pointerType === 'touch' && (styletPose || performance.now() - dernierStylet < 250);
-const peutDessiner = e => e.pointerType !== 'touch' && e.button === 0;
+
+// Au doigt : seule une petite tape nette colorie. Une main posée (contact long, qui glisse, ou à plusieurs points)
+// ne fait rien, et tant que le stylet sert, les doigts sont ignorés.
+const REPOS_STYLET = 5000, TAPE_MAX = 450, GLISSE_MAX = 24;
+const contacts = new Set();
+let tape = null;
+const styletActif = () => styletPose || performance.now() - dernierStylet < REPOS_STYLET;
+addEventListener('pointerdown', e => {
+  if (e.pointerType !== 'touch') { tape = null; return; }
+  contacts.add(e.pointerId);
+  if (contacts.size > 1) tape = null;
+}, { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => contacts.delete(e.pointerId), { capture: true, passive: true });
+function debutTape(e) {
+  if (contacts.size === 1 && !styletActif()) tape = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), forme: e.target.closest('[data-z]') };
+}
+function finTape(e) {
+  const p = tape;
+  if (!p || p.id !== e.pointerId) return;
+  tape = null;
+  if (styletActif() || performance.now() - p.t > TAPE_MAX || Math.hypot(e.clientX - p.x, e.clientY - p.y) > GLISSE_MAX) return;
+  colorier(p.forme, p.x, p.y);
+}
 
 for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart', 'dblclick'])
   document.addEventListener(t, e => e.cancelable && e.preventDefault(), { passive: false });
@@ -87,6 +109,7 @@ async function montrerAtelier(dessin) {
   svg = s;
   toutPeindre();
   svg.addEventListener('pointerdown', toucherFeuille);
+  svg.addEventListener('pointerup', finTape);
   feuille.replaceChildren(svg);
   choix.hidden = true; atelier.hidden = false;
   noter('ouvert', dessin.id); etatBoutons();
@@ -98,14 +121,16 @@ function toutPeindre() {
 function terminerAnimations() { for (const f of animations.values()) f(); animations.clear(); }
 
 function toucherFeuille(e) {
-  if (!peutDessiner(e)) return;
-  const forme = e.target.closest('[data-z]');
-  if (!forme) return;
+  if (e.pointerType === 'touch') return debutTape(e);
+  if (e.button === 0) colorier(e.target.closest('[data-z]'), e.clientX, e.clientY);
+}
+function colorier(forme, x, y) {
+  if (!forme || !svg) return;
   const z = forme.dataset.zone ?? forme.dataset.z, c = COULEURS[couleur];
   sons.sonPeinture(couleur);
   if (oeuvre.couleurs[z] === c) return;
   animations.get(z)?.();
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
   animations.set(z, etaler(svg, z, c, p.x, p.y));
   changer({ ...oeuvre.couleurs, [z]: c });
   const { zones } = DESSINS.find(d => d.id === oeuvre.dessin);

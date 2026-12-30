@@ -115,6 +115,18 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   let a = JSON.stringify(await couleurs());
   await page.waitForTimeout(400); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400);
   ok('doigt ou paume sur la feuille : aucune trace', JSON.stringify(await couleurs()) === a);
+  // Stylet au repos depuis plus de 5 s : la tape du doigt colorie, la main posée non.
+  await page.waitForTimeout(5100);
+  const etat = async () => JSON.stringify(await couleurs()), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  await T('touchStart', [{ x: p.x, y: p.y }]); await page.waitForTimeout(700); await T('touchEnd', []); await page.waitForTimeout(350);
+  ok('main posée longtemps : aucune trace', await etat() === a);
+  await T('touchStart', [{ x: p.x, y: p.y, id: 1 }, { x: p.x + 60, y: p.y + 30, id: 2 }]); await T('touchEnd', []); await page.waitForTimeout(350);
+  ok('main posée en plusieurs points : aucune trace', await etat() === a);
+  await T('touchStart', [{ x: p.x, y: p.y }]); await T('touchMove', [{ x: p.x + 80, y: p.y }]); await T('touchEnd', []); await page.waitForTimeout(350);
+  ok('main qui glisse : aucune trace', await etat() === a);
+  await doigt('.pastille:nth-child(9)'); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400);
+  ok('tape du doigt : la zone se colorie', (await couleurs())[1] === '#ff79b4');
+  await doigt('#annuler'); ok('et s’annule', await etat() === a);
   const bt = await page.locator('button:visible').evaluateAll(l => Math.min(...l.map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))));
   ok('boutons de 80 px au moins', bt >= 80, `${bt} px`);
   await doigt('#recommencer'); ok('appui court sur recommencer : rien', JSON.stringify(await couleurs()) === a);
