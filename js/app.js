@@ -40,7 +40,7 @@ async function affiche(rayon) {
 }
 async function montrerAccueil() {
   const fixes = Object.keys(RAYONS).filter(r => !r.startsWith('album-')), noms = [...fixes, 'galerie', ...Object.keys(RAYONS).filter(r => r.startsWith('album-'))];
-  $('rayons').className = noms.length > 9 ? 'par12' : noms.length > 6 ? 'par9' : '';
+  $('rayons').className = noms.length > 12 ? 'par20' : noms.length > 9 ? 'par12' : noms.length > 6 ? 'par9' : '';
   if (!$('rayons').children.length) $('rayons').append(...await Promise.all(noms.map(async nom => {
     const b = document.createElement('button'), cadre = document.createElement('span'), a = await affiche(nom);
     b.className = 'carte rayon'; b.dataset.rayon = nom; b.setAttribute('aria-label', nom); cadre.className = 'cadre';

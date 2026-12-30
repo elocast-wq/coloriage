@@ -35,7 +35,7 @@ function menu() {
     va('Œuvres de Marius', 'Enregistrer dans Photos, imprimer ou supprimer.', () => montrerOeuvres(0)),
     va('Réglages', 'Doigt, sons, chiffres en anglais.', montrerReglages),
     va('Sauvegarder tout', 'Un seul fichier avec les œuvres, les feuilles et les réglages.', montrerSauvegarde),
-    va('Restaurer', 'Reprendre un fichier de sauvegarde, par exemple sur un nouvel iPad.', reprendre),
+    va('Restaurer', 'Reprendre un fichier venu de cet iPad ou d\'un autre.', reprendre),
     boutonTexte('fermer', 'Retour aux dessins', fermer));
 }
 function montrerReglages() {
@@ -62,7 +62,7 @@ function grille(choses, nom, vignette, action) {
 function montrerAlbums() {
   const l = [...albums.values()].sort((a, b) => a.creeLe - b.creeLe);
   montrer(true, 'Albums et feuilles', l.length ? grille(l, a => `${a.nom} (${feuillesDe(a.id).length})`, vignetteAlbum, montrerAlbum) : creer('p', '', 'Pas encore d\'album. Il se crée quand vous ajoutez votre premier coloriage.'),
-    rangee(boutonTexte('fort', 'Ajouter un coloriage', () => importer(montrerAlbums)), boutonTexte('doux', 'Retour', menu)));
+    rangee(boutonTexte('fort', 'Ajouter un coloriage', () => importer(montrerAlbums)), feuilles.size && boutonTexte('doux', 'Envoyer vers un autre iPad', envoyerFeuilles), boutonTexte('doux', 'Retour', menu)));
 }
 function montrerAlbum({ id }) {
   const a = albums.get(id), l = feuillesDe(id), ici = () => montrerAlbum(a), nom = creer('input'); nom.type = 'text'; nom.maxLength = 40; nom.value = a.nom;
@@ -120,6 +120,14 @@ async function montrerOeuvre(d, debut) {
 }
 
 /* ---------- Sauvegarde ---------- */
+async function envoyerFeuilles() {
+  patienter('Préparation des feuilles…'); const moi = ecranActuel();
+  try {
+    const s = await sauvegarder(true); if (moi !== ecranActuel()) return;
+    message('Feuilles prêtes à partir', `${pluriel(s.feuilles, 'feuille', 'feuilles')} et leurs albums, dans un seul fichier. Envoyez-le par AirDrop. Sur l'autre iPad : espace parent, « Restaurer ». Ses coloriages et ses réglages ne changent pas.`,
+      boutonTexte('fort', 'Envoyer', () => partager(s.fichier)), boutonTexte('doux', 'Retour', montrerAlbums));
+  } catch (e) { echec(e); }
+}
 async function montrerSauvegarde() {
   patienter('Préparation de la sauvegarde…'); const moi = ecranActuel();
   try {
@@ -132,7 +140,7 @@ function reprendre() {
   choisirFichier('.json,application/json', async f => {
     patienter('Lecture de la sauvegarde…');
     let s; try { s = await lireSauvegarde(f); } catch (e) { console.warn('sauvegarde', e); return message('Ce n\'est pas une sauvegarde', 'Choisissez le fichier « marius-sauvegarde » enregistré depuis cette application.', boutonTexte('fort', 'Choisir un autre fichier', reprendre), boutonTexte('doux', 'Retour', menu)); }
-    message('Restaurer cette sauvegarde ?', `${s.date ? `Du ${s.date.split('-').reverse().join('/')} : ` : ''}${pluriel(s.oeuvres.length, 'œuvre', 'œuvres')} et ${pluriel(s.feuilles.length, 'feuille ajoutée', 'feuilles ajoutées')}. Rien n'est effacé sur cet iPad : si une œuvre existe des deux côtés, la plus récente est gardée.`,
-      boutonTexte('fort', 'Restaurer', async b => { b.disabled = true; try { await restaurer(s); await charger(); await app.relire(); message('C\'est restauré', 'Les œuvres, les albums et les réglages sont de retour.', boutonTexte('fort', 'Retour', menu)); } catch (e) { echec(e); } }), boutonTexte('doux', 'Annuler', menu));
+    message('Restaurer cette sauvegarde ?', `${s.date ? `Du ${s.date.split('-').reverse().join('/')} : ` : ''}${pluriel(s.oeuvres.length, 'œuvre', 'œuvres')} et ${pluriel(s.feuilles.length, 'feuille ajoutée', 'feuilles ajoutées')}. Rien n'est effacé sur cet iPad : si le même dessin a été colorié des deux côtés, les deux versions sont gardées.`,
+      boutonTexte('fort', 'Restaurer', async b => { b.disabled = true; try { await restaurer(s); await charger(); await app.relire(); message('C\'est restauré', 'Tout est en place, sans rien effacer.', boutonTexte('fort', 'Retour', menu)); } catch (e) { echec(e); } }), boutonTexte('doux', 'Annuler', menu));
   });
 }
