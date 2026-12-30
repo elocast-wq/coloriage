@@ -34,7 +34,8 @@ function montrerReglages() {
   };
   boite.append(creer('h1', '', 'Réglages'),
     ligne('doigt', 'Dessiner aussi au doigt', 'Désactivé : seul le stylet dessine sur la feuille, et la main posée ne laisse jamais de trace. Les boutons restent utilisables au doigt.'),
-    ligne('son', 'Sons', 'Les petites notes des couleurs et la musique de fin.'),
+    ligne('son', 'Sons', 'Les petites notes des couleurs, la musique de fin et la voix qui dit les chiffres.'),
+    ligne('anglais', 'Chiffres en anglais', 'Désactivé : la voix dit « un, deux, trois ». Activé : « one, two, three ».'),
     boutonTexte('fermer', 'Retour aux dessins', fermer));
   ecran.replaceChildren(boite);
 }

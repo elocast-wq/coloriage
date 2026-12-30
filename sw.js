@@ -1,7 +1,7 @@
 // Garde toute l'application sur l'iPad. Changer VERSION à chaque publication.
-const VERSION = 'marius-7';
+const VERSION = 'marius-8';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js',
+  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js',
   'dessins/loutre.svg', 'dessins/pelleteuse.svg', 'dessins/dragon.svg',
   'fonds/blanche.svg', 'fonds/route.svg', 'fonds/mer.svg', 'fonds/ciel.svg',
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];

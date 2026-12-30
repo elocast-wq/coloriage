@@ -5,6 +5,7 @@ import { TAMPONS, imageTampon } from './tampons.js';
 import { image, TAILLES } from './outils.js';
 import { lire, noter, reglages } from './reglages.js';
 import { surveiller, bouton, appuiLong, estPaume, styletActif, contacts } from './gestes.js';
+import { NUMEROS, numeroDe, marque, etiqueter, dire } from './numeros.js';
 import { ouvrirParents } from './parents.js';
 import * as sons from './sons.js';
 
@@ -14,11 +15,13 @@ const GESTES_MAX = 90, GESTES_GARDES = 50;   // on peut toujours annuler au moin
 
 const oeuvres = new Map();   // id -> œuvre, voir nouvelle()
 const nouvelle = (id, type, dessin) => ({ id, format: FORMAT, type, dessin, base: { couleurs: {}, crayon: {} }, actions: [], couvertes: {}, fini: false });
-let oeuvre = null, svg = null, page = null, peinture = null, couleur = 0;
+let oeuvre = null, svg = null, page = null, peinture = null, couleur = 0, numero = 0;
 let animations = new Map();  // zone -> fonction qui termine l'animation
 const outil = { cases: lire('outil-cases') ?? 'remplir', libre: lire('outil-libre') ?? 'feutre', taille: Number(lire('taille') ?? 1), tampon: lire('tampon') ?? 'etoile' };
 if (!TAMPONS[outil.tampon]) outil.tampon = 'etoile';
-const outilActif = () => outil[oeuvre.type];
+const outilActif = () => oeuvre.type === 'numeros' ? 'numeros' : outil[oeuvre.type];
+// Un dessin se colorie de deux façons, par cases ou par numéros : deux œuvres séparées, on retrouve la dernière utilisée.
+const facon = d => lire(`facon-${d}`) === 'numeros' && NUMEROS[d] ? 'numeros' : 'cases';
 
 surveiller();
 
@@ -26,19 +29,19 @@ surveiller();
 async function carte(d, type) {
   const s = await chargerSvg(d.id, type === 'libre' ? 'fonds' : 'dessins'), o = oeuvres.get(`${type}:${d.id}`);
   const b = document.createElement('button');
-  b.className = `carte ${type}`; b.dataset.dessin = d.id; b.append(s);
+  b.className = `carte ${type === 'libre' ? 'libre' : 'cases'}`; b.dataset.dessin = d.id; b.append(s);
   if (o) {
     for (const [z, c] of Object.entries(resumer(o.base, o.actions).couleurs)) peindre(s, z, c);
     if (o.vignette) { const i = new Image(); i.src = o.vignette; i.alt = ''; b.append(i); }
   }
-  if (type === 'libre') { const t = document.createElement('span'); t.className = 'badge'; t.innerHTML = image('crayon'); b.append(t); }
+  if (type !== 'cases') { const t = document.createElement('span'); t.className = 'badge'; t.innerHTML = image(type === 'libre' ? 'crayon' : 'numeros'); b.append(t); }
   bouton(b, () => { sons.sonFeuille(); montrerAtelier(d.id, type); });
   return b;
 }
 async function montrerChoix() {
   await quitterFeuille();
   noter('ouvert', '');
-  $('cartes').replaceChildren(...await Promise.all([...DESSINS.map(d => carte(d, 'cases')), ...FONDS.map(d => carte(d, 'libre'))]));
+  $('cartes').replaceChildren(...await Promise.all([...DESSINS.map(d => carte(d, facon(d.id))), ...FONDS.map(d => carte(d, 'libre'))]));
   atelier.hidden = true; choix.hidden = false;
 }
 async function quitterFeuille() {
@@ -51,7 +54,7 @@ async function quitterFeuille() {
   p.fermer(); peinture = null; feuille.replaceChildren();
 }
 function garderVignette(o, p) {
-  o.vignette = o.actions.length || o.fond ? p.vignette() : undefined;
+  o.vignette = o.type !== 'numeros' && (o.actions.length || o.fond) ? p.vignette() : undefined;
   enregistrer(o);
 }
 
@@ -61,12 +64,17 @@ async function montrerAtelier(dessin, type) {
   if (oeuvre) return;
   oeuvre = oeuvres.get(id) ?? nouvelle(id, type, dessin);
   oeuvres.set(id, oeuvre);
+  if (type !== 'libre') noter(`facon-${dessin}`, type);
+  if (type === 'numeros') etiqueter(s, dessin);
   svg = s; peinture = new Peinture(svg);
   page = document.createElement('div'); page.className = 'page';
   page.append(svg, peinture.couche, peinture.vif);
   page.addEventListener('pointerdown', poserSurFeuille); page.addEventListener('pointermove', glisser);
   for (const t of ['pointerup', 'pointercancel']) page.addEventListener(t, lever);
   feuille.replaceChildren(page);
+  atelier.classList.toggle('numeros', type === 'numeros');
+  montrerPalette();
+  type === 'numeros' ? choisirNumero(premierNumero()) : choisirCouleur(couleur);
   toutPeindre();
   const o = oeuvre;
   if (o.fond) peinture.suite(async () => { const png = await lireFond(o.id); await peinture?.lireFond(png); });
@@ -79,6 +87,7 @@ const zones = () => DESSINS.find(d => d.id === oeuvre.dessin)?.zones ?? 0;
 function toutPeindre() {
   const { couleurs } = resumer(oeuvre.base, oeuvre.actions);
   for (let z = 1; z <= zones(); z++) peindre(svg, z, couleurs[z]);
+  illuminer();
 }
 function terminerAnimations() { for (const f of animations.values()) f(); animations.clear(); }
 
@@ -97,10 +106,10 @@ function alleger() {
     enregistrer(o, png);
   }).finally(() => { allege = false; });
 }
-function remplir(forme, x, y) {
+function remplir(forme, x, y, c = COULEURS[couleur]) {
   if (!forme) return;
-  const z = forme.dataset.zone ?? forme.dataset.z, c = COULEURS[couleur], { couleurs, crayon } = resumer(oeuvre.base, oeuvre.actions);
-  sons.sonPeinture(couleur);
+  const z = forme.dataset.zone ?? forme.dataset.z, { couleurs, crayon } = resumer(oeuvre.base, oeuvre.actions);
+  sons.sonPeinture(oeuvre.type === 'numeros' ? numero * 4 : couleur);
   if (couleurs[z] === c && !crayon[z]) return;
   animations.get(z)?.();
   const p = surPage(x, y);
@@ -110,13 +119,53 @@ function remplir(forme, x, y) {
   delete oeuvre.couvertes[z];
   ajouter(a); verifierFin();
 }
+/* ---------- Par numéros ---------- */
+const couleursPosees = () => resumer(oeuvre.base, oeuvre.actions).couleurs;
+const complet = (n, posees) => NUMEROS[oeuvre.dessin][n][1].every(z => posees[z]);
+function premierNumero() {
+  const posees = couleursPosees(), n = NUMEROS[oeuvre.dessin].findIndex((_, i) => !complet(i, posees));
+  return Math.max(0, n);
+}
+function toucherNumero(forme, x, y) {
+  if (!forme) return;
+  const z = forme.dataset.zone ?? forme.dataset.z;
+  if (couleursPosees()[z]) return;
+  // Pas la bonne couleur : la zone gigote un peu, sans bruit, et reste blanche.
+  if (numeroDe(oeuvre.dessin, z) !== numero) return gigoter(z);
+  remplir(forme, x, y, NUMEROS[oeuvre.dessin][numero][0]);
+  illuminer();
+  if (complet(numero, couleursPosees()) && !oeuvre.fini) sons.sonBravo();
+}
+function gigoter(z) {
+  const pas = [0, -7, 7, -4, 4, 0].map(d => ({ transform: `translate(${d}px,0)` }));
+  for (const f of svg.querySelectorAll(`[data-z="${z}"],[data-pour="${z}"] .saut`)) f.animate(pas, { duration: 420, easing: 'ease-in-out' });
+}
+// Les zones de la couleur choisie s'illuminent doucement ; une zone coloriée perd son étiquette.
+function illuminer() {
+  if (oeuvre?.type !== 'numeros') return;
+  const posees = couleursPosees(), [c, liste] = NUMEROS[oeuvre.dessin][numero];
+  svg.style.setProperty('--lueur', c);
+  for (const f of svg.querySelectorAll('[data-z]')) if (f.dataset.z !== 'copie') f.classList.toggle('luit', liste.includes(Number(f.dataset.z)) && !posees[f.dataset.z]);
+  for (const e of svg.querySelectorAll('[data-pour]')) e.classList.toggle('faite', !!posees[e.dataset.pour]);
+  [...palette.children].forEach((p, n) => p.classList.toggle('complet', complet(n, posees)));
+}
+function choisirNumero(n) {
+  numero = n;
+  atelier.style.setProperty('--couleur', NUMEROS[oeuvre.dessin][n][0]);
+  marquerActive(n); illuminer();
+}
+async function changerFacon(type) {
+  const d = oeuvre.dessin;
+  sons.sonFeuille(); await quitterFeuille(); await montrerAtelier(d, type);
+}
+
 function tamponner(x, y) {
   const p = surPage(x, y), a = { k: 'x', n: outil.tampon, c: COULEURS[couleur], x: p.x, y: p.y, l: TAILLES.tampon[outil.taille], a: (Math.random() - .5) * .5 };
   sons.sonTampon(couleur);
   peinture.ajouter(a); ajouter(a);
 }
 function verifierFin() {
-  if (oeuvre.type !== 'cases' || oeuvre.fini) return;
+  if (oeuvre.type === 'libre' || oeuvre.fini) return;
   const { couleurs } = resumer(oeuvre.base, oeuvre.actions);
   for (let z = 1; z <= zones(); z++) if (!couleurs[z] && !oeuvre.couvertes[z]) return;
   oeuvre.fini = true; enregistrer(oeuvre); feter();
@@ -136,7 +185,7 @@ function mesurer(z) {
 const TAPE_MAX = 450, GLISSE_MAX = 24, MAIN_LARGE = 75;
 let geste = null, tape = null, cadre = null;
 function surPage(x, y) { const r = page.getBoundingClientRect(); return { x: (x - r.left) / r.width * L, y: (y - r.top) / r.height * H }; }
-const aTrait = () => outilActif() !== 'remplir' && outilActif() !== 'tampon';
+const aTrait = () => !['remplir', 'tampon', 'numeros'].includes(outilActif());
 
 // Un deuxième contact, ou le stylet qui arrive : ce que l'on prenait pour un doigt était la main.
 addEventListener('pointerdown', e => {
@@ -168,7 +217,10 @@ function poserSurFeuille(e) {
   try { page.setPointerCapture(e.pointerId); } catch { /* le trait continue sans */ }
   peinture.dessiner(geste, () => { if (a.z && oeuvre === o) mesurer(a.z); });
 }
-const agir = (forme, x, y) => outilActif() === 'tampon' ? tamponner(x, y) : remplir(forme, x, y);
+const agir = (forme, x, y) => {
+  const nom = outilActif();
+  if (nom === 'tampon') tamponner(x, y); else if (nom === 'numeros') toucherNumero(forme, x, y); else remplir(forme, x, y);
+};
 function point(e) {
   const p = geste.a.p, x = (e.clientX - cadre.left) / cadre.width * L, y = (e.clientY - cadre.top) / cadre.height * H, n = p.length;
   if (n && Math.hypot(x - p[n - 3], y - p[n - 2]) < 1) return;
@@ -242,11 +294,17 @@ appuiLong($('reglages'), 3000, ouvrirParents);
 /* ---------- Barre d'outils ---------- */
 function montrerBarre() {
   const libre = oeuvre.type === 'libre', b = [];
-  for (const nom of libre ? ['feutre', 'crayon', 'pinceau', 'gomme', 'tampon'] : ['remplir', 'magique']) {
+  for (const nom of libre ? ['feutre', 'crayon', 'pinceau', 'gomme', 'tampon'] : ['remplir', 'magique', ...NUMEROS[oeuvre.dessin] ? ['numeros'] : []]) {
     const el = document.createElement('button');
     el.dataset.outil = nom; el.setAttribute('aria-label', nom);
     el.innerHTML = nom === 'tampon' ? imageTampon(outil.tampon) : image(nom);
     bouton(el, () => {
+      if (!oeuvre) return;
+      if (oeuvre.type !== 'libre' && (nom === 'numeros') !== (oeuvre.type === 'numeros')) {
+        if (nom !== 'numeros') { outil.cases = nom; noter('outil-cases', nom); }
+        return changerFacon(nom === 'numeros' ? 'numeros' : 'cases');
+      }
+      if (nom === 'numeros') return;
       const deja = outilActif() === nom;
       outil[oeuvre.type] = nom; noter(`outil-${oeuvre.type}`, nom); sons.sonCouleur(4);
       if (nom === 'tampon' && (!deja || $('tampons').hidden)) $('tampons').hidden = false; else fermerTampons();
@@ -266,7 +324,7 @@ function montrerBarre() {
 }
 function etatBarre() {
   for (const el of barre.querySelectorAll('[data-outil]')) el.classList.toggle('active', el.dataset.outil === outilActif());
-  for (const el of barre.querySelectorAll('.taille')) { el.classList.toggle('active', Number(el.dataset.taille) === outil.taille); el.style.visibility = outilActif() === 'remplir' ? 'hidden' : ''; }
+  for (const el of barre.querySelectorAll('.taille')) { el.classList.toggle('active', Number(el.dataset.taille) === outil.taille); el.style.visibility = ['remplir', 'numeros'].includes(outilActif()) ? 'hidden' : ''; }
 }
 function fermerTampons() { $('tampons').hidden = true; }
 for (const nom of Object.keys(TAMPONS)) {
@@ -280,16 +338,26 @@ for (const nom of Object.keys(TAMPONS)) {
 function choisirCouleur(i) {
   couleur = i; noter('couleur', i);
   atelier.style.setProperty('--couleur', COULEURS[i]);
-  [...palette.children].forEach((p, k) => p.classList.toggle('active', k === i));
+  marquerActive(i);
 }
-COULEURS.forEach((c, i) => {
+function marquerActive(i) { [...palette.children].forEach((p, k) => p.classList.toggle('active', k === i)); }
+const pastille = (c, i, choisir, dessus = '') => {
   const b = document.createElement('button');
   b.className = 'pastille'; b.setAttribute('aria-label', `Couleur ${i + 1}`);
-  const tache = document.createElement('i'); tache.style.setProperty('--c', c); b.append(tache);
+  const tache = document.createElement('i'); tache.style.setProperty('--c', c); tache.innerHTML = dessus; b.append(tache);
   // La couleur change dès que l'on touche, sans attendre que le doigt se lève.
-  b.addEventListener('pointerdown', e => { if (!estPaume(e)) { choisirCouleur(i); sons.sonCouleur(i); } });
-  palette.append(b);
-});
+  b.addEventListener('pointerdown', e => { if (!estPaume(e) && oeuvre) choisir(i); });
+  return b;
+};
+const LES_COULEURS = COULEURS.map((c, i) => pastille(c, i, i => { choisirCouleur(i); sons.sonCouleur(i); }));
+function montrerPalette() {
+  if (oeuvre.type !== 'numeros') { palette.replaceChildren(...LES_COULEURS); return marquerActive(couleur); }
+  palette.replaceChildren(...NUMEROS[oeuvre.dessin].map(([c], i) => pastille(c, i, n => {
+    choisirNumero(n);
+    if (!reglages.son || !dire(n, reglages.anglais ? 'en' : 'fr')) sons.sonCouleur(n * 4);
+  }, `<svg viewBox="-66 -48 132 96">${marque(i, false)}</svg>`)));
+  marquerActive(numero);
+}
 
 /* ---------- Fête : moins de 2 secondes ---------- */
 function feter() {
@@ -316,7 +384,7 @@ async function demarrer() {
   } catch (e) { console.warn('lecture', e); }
   choisirCouleur(Math.min(COULEURS.length - 1, Number(lire('couleur')) || 0));
   const [type, dessin] = (lire('ouvert') ?? '').split(':');
-  const existe = type === 'cases' ? DESSINS : type === 'libre' ? FONDS : [];
+  const existe = type === 'cases' || type === 'numeros' && NUMEROS[dessin] ? DESSINS : type === 'libre' ? FONDS : [];
   await (existe.some(d => d.id === dessin) ? montrerAtelier(dessin, type) : montrerChoix());
 }
 demarrer();

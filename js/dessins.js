@@ -55,7 +55,7 @@ export function etaler(svg, z, couleur, x, y) {
     const b = f.getBBox();
     for (const cx of [b.x, b.x + b.width]) for (const cy of [b.y, b.y + b.height]) loin = Math.max(loin, Math.hypot(cx - x, cy - y));
     const g = document.createElementNS(NS, 'g'), c = f.cloneNode(true);
-    c.setAttribute('fill', couleur); c.dataset.z = `copie`; c.dataset.zone = z;
+    c.classList.remove('luit'); c.setAttribute('fill', couleur); c.dataset.z = `copie`; c.dataset.zone = z;
     g.setAttribute('clip-path', `url(#${id})`); g.append(c);
     f.after(g); copies.push(g);
   }
