@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 900" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-20 -20H1020V920H-20Z" fill="#dff3fc"/>
+<path d="M-20 430Q180 300 420 400T1020 350V920H-20Z" fill="#dcefc0"/>
+<path d="M-20 900C160 880 240 780 330 700C440 600 640 640 720 540C770 480 700 430 610 385L660 372C780 420 880 480 830 590C770 720 560 700 480 780C430 830 420 880 410 940H-20Z" fill="#c9ccd4" stroke="#9a9eab" stroke-width="8"/>
+<path d="M190 905C270 860 330 790 400 730C500 650 690 680 772 570C815 500 740 440 660 392" stroke="#fff" stroke-width="12" stroke-dasharray="46 42"/>
+</svg>

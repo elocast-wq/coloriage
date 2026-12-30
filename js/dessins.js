@@ -4,15 +4,16 @@ export const DESSINS = [
   { id: 'loutre', zones: 20 },
   { id: 'dragon', zones: 24 },
 ];
+export const FONDS = ['blanche', 'route', 'mer', 'ciel'].map(id => ({ id }));
 export const COULEURS = ['#ee3338', '#ff8a1f', '#ffd21f', '#8ed43f', '#1f9e4c', '#4cc7f4',
   '#2a62e0', '#8f4fe0', '#ff79b4', '#9c623c', '#ffcfa3', '#8b91a0'];
 
 const NS = 'http://www.w3.org/2000/svg';
 const sources = new Map();
 let copie = 0;
-export async function chargerSvg(id) {
+export async function chargerSvg(id, dossier = 'dessins') {
   if (!sources.has(id)) {
-    const r = await fetch(`dessins/${id}.svg`);
+    const r = await fetch(`${dossier}/${id}.svg`);
     if (!r.ok) throw new Error(`dessin ${id}`);
     sources.set(id, new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement);
   }
@@ -22,12 +23,15 @@ export async function chargerSvg(id) {
   for (const f of svg.querySelectorAll('[clip-path]')) f.setAttribute('clip-path', f.getAttribute('clip-path').replace(')', suffixe + ')'));
   return svg;
 }
-// La première version avait moins de zones : chaque nouvelle zone reprend la couleur de celle dont elle vient.
-export const FORMAT = 2;
-export async function moderniser(oeuvre) {
-  const origine = [...(await chargerSvg(oeuvre.dessin)).querySelectorAll('[data-ancien]')].map(f => [f.dataset.z, f.dataset.ancien]);
-  const convertir = c => Object.fromEntries(origine.filter(([, a]) => c[a]).map(([z, a]) => [z, c[a]]));
-  return { ...oeuvre, format: FORMAT, couleurs: convertir(oeuvre.couleurs), retours: oeuvre.retours.map(convertir), fini: false };
+// Les œuvres des versions précédentes gardent leurs couleurs.
+export const FORMAT = 3;
+export async function moderniser(o) {
+  let couleurs = o.couleurs ?? {};
+  if (!o.format) {   // toute première version : moins de zones, chacune reprend la couleur de celle dont elle vient
+    const formes = [...(await chargerSvg(o.dessin)).querySelectorAll('[data-ancien]')];
+    couleurs = Object.fromEntries(formes.filter(f => couleurs[f.dataset.ancien]).map(f => [f.dataset.z, couleurs[f.dataset.ancien]]));
+  }
+  return { id: o.id, format: FORMAT, type: 'cases', dessin: o.dessin, base: { couleurs, crayon: {} }, actions: [], couvertes: {}, fini: !!o.format && o.fini };
 }
 const formes = (svg, z) => svg.querySelectorAll(`[data-z="${z}"]`);
 export function peindre(svg, z, couleur) {

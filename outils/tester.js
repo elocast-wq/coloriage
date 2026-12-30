@@ -18,7 +18,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     page = ctx.pages()[0] ?? await ctx.newPage();
     page.on('pageerror', e => erreurs.push(e.message)); page.on('console', m => ['error', 'warning'].includes(m.type()) && erreurs.push(m.text()));
     page.on('request', r => { if (!/^(data|blob):/.test(r.url()) && !r.url().startsWith(url)) ailleurs.push(r.url()); });
-    cdp = await ctx.newCDPSession(page); await page.goto(url); await page.waitForSelector('.ecran:not([hidden]) svg');
+    cdp = await ctx.newCDPSession(page); await page.goto(url); await page.waitForSelector('.ecran:not([hidden]) .carte svg, #feuille svg');
   };
   const stylet = async (x, y, type = 'pen') => {
     for (const t of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type: t, x, y, button: 'left', buttons: t === 'mousePressed' ? 1 : 0, clickCount: 1, pointerType: type });
@@ -29,7 +29,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   const photo = async n => captures && page.screenshot({ path: path.join(captures, n + '.png') });
   // Pour chaque zone : le point visible le plus éloigné des bords, et sa distance.
   const points = () => page.evaluate(() => {
-    const s = document.querySelector('#feuille>svg'), r = s.getBoundingClientRect(), P = 6, W = Math.floor(r.width / P), H = Math.floor(r.height / P), m = [], res = {};
+    const s = document.querySelector('#feuille svg'), r = s.getBoundingClientRect(), P = 6, W = Math.floor(r.width / P), H = Math.floor(r.height / P), m = [], res = {};
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) m.push(+document.elementFromPoint(r.left + i * P + 3, r.top + j * P + 3)?.closest('[data-z]')?.dataset.z || 0);
     const d = m.map(() => 0);
     for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) { const k = j * W + i; d[k] = m[k] !== m[k - 1] || m[k] !== m[k - W] || m[k] !== m[k - W - 1] || m[k] !== m[k - W + 1] ? 0 : Math.min(d[k - 1], d[k - W], d[k - W - 1], d[k - W + 1]) + 1; }
@@ -50,7 +50,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     const { melanges, morceaux } = await page.evaluate(async b => {
       const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
       const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0);
-      const p = g.getImageData(0, 0, i.width, i.height).data, W = i.width, vu = new Uint8Array(W * i.height), r = document.querySelector('#feuille>svg').getBoundingClientRect();
+      const p = g.getImageData(0, 0, i.width, i.height).data, W = i.width, vu = new Uint8Array(W * i.height), r = document.querySelector('#feuille svg').getBoundingClientRect();
       const x0 = Math.ceil(r.left) + 2, x1 = Math.floor(r.right) - 2, y0 = Math.ceil(r.top) + 2, y1 = Math.floor(r.bottom) - 2, parZone = {}, melanges = [];
       for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
         if (vu[y * W + x] || p[(y * W + x) * 4] < 200) continue;
@@ -68,7 +68,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     // Zone par zone : on compare l'image avant et après, hors des 3 px autour de chaque frontière.
     let deborde = 0;
     await page.evaluate(() => {
-      const r = document.querySelector('#feuille>svg').getBoundingClientRect(), zone = (x, y) => document.elementFromPoint(x, y)?.closest('[data-z]')?.dataset.z;
+      const r = document.querySelector('#feuille svg').getBoundingClientRect(), zone = (x, y) => document.elementFromPoint(x, y)?.closest('[data-z]')?.dataset.z;
       window.interieur = [];
       for (let y = Math.ceil(r.top) + 4; y < r.bottom - 4; y += 4) for (let x = Math.ceil(r.left) + 4; x < r.right - 4; x += 4) {
         const z = zone(x + .5, y + .5);
@@ -146,13 +146,13 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   a = JSON.stringify({ ...ref, 1: '#ff79b4' });
   await page.setViewportSize({ width: 1024, height: 1366 }); await page.waitForTimeout(400);
   ok('rotation : dessin gardé', JSON.stringify(await couleurs()) === a); await photo('5-portrait');
-  const dedans = await page.evaluate(() => [...document.querySelectorAll('#atelier button,#feuille>svg')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
+  const dedans = await page.evaluate(() => [...document.querySelectorAll('#atelier button,#feuille svg')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
   ok('portrait : tout tient à l’écran', dedans);
   await page.evaluate(() => navigator.serviceWorker.ready); await ctx.close();
   serveur.close(); serveur.closeAllConnections();   // plus de serveur du tout : comme en mode avion
   ctx = await chromium.launchPersistentContext(profil, options); await ouvrir();
   ok('fermée puis rouverte sans réseau : dessin retrouvé', JSON.stringify(await couleurs()) === a);
-  { const b = await page.locator('.pastille').nth(3).boundingBox(); await stylet(b.x + 40, b.y + 60); await stylet(p.x, p.y); await page.waitForTimeout(300); await page.reload(); await page.waitForSelector('#feuille>svg'); }
+  { const b = await page.locator('.pastille').nth(3).boundingBox(); await stylet(b.x + 40, b.y + 60); await stylet(p.x, p.y); await page.waitForTimeout(300); await page.reload(); await page.waitForSelector('#feuille svg'); }
   ok('enregistre sans réseau', (await couleurs())[1] === '#8ed43f');
   await doigt('#maison'); await page.setViewportSize({ width: 1024, height: 1366 }); await photo('6-choisir-portrait');
   }
