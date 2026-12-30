@@ -1,0 +1,51 @@
+:root{--encre:#24202e;--creme:#fff1d6;--papier:#fffdf8;--ombre:0 10px 30px #b9813a40}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;overflow:hidden;background:var(--creme);touch-action:none;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* taches de peinture au fond de l'atelier */
+body::before,body::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+body::before{width:46vmax;height:42vmax;left:-20vmax;bottom:-20vmax;background:#ffd98a;border-radius:58% 42% 47% 53%/44% 56% 44% 56%}
+body::after{width:40vmax;height:38vmax;right:-17vmax;top:-18vmax;background:#ffc9b5;border-radius:43% 57% 62% 38%/55% 41% 59% 45%}
+[hidden]{display:none!important}
+button{border:0;background:none;touch-action:none;outline:none}
+button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(--encre);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.ecran{position:absolute;inset:0;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+
+/* choisir */
+#choix{display:flex;flex-wrap:wrap;gap:min(5vmin,48px);align-items:center;align-content:center;justify-content:center}
+.carte{width:min(29vw,440px);aspect-ratio:10/9;background:var(--papier);border-radius:32px;padding:14px;box-shadow:var(--ombre);transition:transform .15s}
+.carte:nth-child(3n+1){transform:rotate(-2.5deg)}.carte:nth-child(3n+2){transform:translateY(-14px) rotate(1deg)}.carte:nth-child(3n){transform:rotate(2.5deg)}
+.carte.appui{transform:scale(.94)}
+.carte svg{border-radius:20px;stroke-width:14}
+
+/* colorier */
+#atelier{display:grid;gap:18px;grid-template:minmax(0,1fr)/104px minmax(0,1fr) 224px}
+#outils{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 0}
+#outils button{position:relative;width:96px;height:96px;padding:15px;border-radius:50%;background:var(--papier);box-shadow:var(--ombre);transition:transform .12s,opacity .2s}
+#outils button.appui{transform:scale(.9)}
+#outils button.repos{opacity:.4}
+.anneau{position:absolute;inset:-9px;width:114px!important;height:114px!important;transform:rotate(-90deg)}
+.anneau circle{fill:none;stroke:#ff5a4e;stroke-width:9;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .25s;opacity:0}
+.appui .anneau circle{stroke-dashoffset:0;transition:stroke-dashoffset 2s linear;opacity:1}
+#feuille{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
+#feuille>svg{width:min(100cqw - 28px,(100cqh - 24px)*10/9);aspect-ratio:10/9;background:#fff;border-radius:34px;box-shadow:0 0 0 10px var(--papier),var(--ombre);touch-action:none}
+#palette{display:grid;grid-template:repeat(6,minmax(0,1fr))/1fr 1fr;place-items:center}
+.pastille{width:100%;height:100%;display:grid;place-items:center}
+.pastille i{display:block;width:84px;height:84px;background:var(--c);border-radius:56% 44% 48% 52%/46% 55% 45% 54%;pointer-events:none;
+  box-shadow:inset -7px -9px 0 #0000001c,inset 8px 9px 0 -2px #ffffff45;transition:transform .22s cubic-bezier(.3,1.7,.5,1)}
+.pastille:nth-child(3n) i{border-radius:46% 54% 57% 43%/54% 45% 55% 46%}
+.pastille:nth-child(4n+1) i{border-radius:51% 49% 42% 58%/58% 47% 53% 42%}
+.pastille:not(.active) i{transform:scale(.96)}
+.pastille.active i{transform:scale(1.34);box-shadow:inset -6px -7px 0 #0000001c,inset 7px 8px 0 -2px #ffffff45,0 0 0 5px var(--papier),0 0 0 9px var(--encre)}
+@media (orientation:portrait){
+  .carte{width:min(42vw,440px)}
+  #atelier{grid-template:104px minmax(0,1fr) 300px/minmax(0,1fr)}
+  #outils{flex-direction:row;padding:0 8px}
+  #palette{grid-template:1fr 1fr/repeat(6,minmax(0,1fr))}
+}
+.remue{animation:remue .4s}
+@keyframes remue{25%{rotate:-7deg}75%{rotate:7deg}}
+
+#fete{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#fete i{position:absolute;left:50%;top:50%;border-radius:56% 44% 48% 52%/46% 55% 45% 54%}
