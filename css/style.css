@@ -15,15 +15,16 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 /* choisir */
 #choix{display:grid;place-items:center}
 #cartes{display:flex;flex-wrap:wrap;gap:min(5vmin,44px) min(3vw,44px);align-items:center;justify-content:center}
-.carte{position:relative;width:min(28vw,430px);aspect-ratio:10/9;background:var(--papier);border-radius:32px;padding:14px;box-shadow:var(--ombre);transition:transform .15s}
+.carte{position:relative;width:min(28vw,430px);background:var(--papier);border-radius:32px;padding:14px;box-shadow:var(--ombre);transition:transform .15s}
 .carte:nth-child(3n+1){transform:rotate(-2.5deg)}.carte:nth-child(3n+2){transform:translateY(-14px) rotate(1deg)}.carte:nth-child(3n){transform:rotate(2.5deg)}
 .carte.appui{transform:scale(.94)}
-.carte svg{border-radius:20px;stroke-width:14}
-.carte.libre>svg{stroke:none}
+.cadre{display:block;position:relative;width:100%;aspect-ratio:10/9;border-radius:20px;overflow:hidden}
+.cadre>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.cadre>svg{stroke-width:14}
+.carte.libre .cadre>svg{stroke:none}
 .carte.libre{width:min(20.5vw,300px)}
-.carte>img{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);border-radius:20px;pointer-events:none}
 .carte>.badge{position:absolute;right:-12px;bottom:-14px;width:76px;height:76px;padding:14px;border-radius:50%;background:var(--papier);box-shadow:var(--ombre);pointer-events:none}
-.badge svg{border-radius:0;stroke-width:4;overflow:visible}
+.badge svg{overflow:visible}
 #reglages{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;padding:12px;opacity:.3;transition:opacity .2s,transform 3s linear}
 #reglages.appui{opacity:.8;transform:scale(1.5)}
 

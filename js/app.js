@@ -29,10 +29,12 @@ surveiller();
 async function carte(d, type) {
   const s = await chargerSvg(d.id, type === 'libre' ? 'fonds' : 'dessins'), o = oeuvres.get(`${type}:${d.id}`);
   const b = document.createElement('button');
-  b.className = `carte ${type === 'libre' ? 'libre' : 'cases'}`; b.dataset.dessin = d.id; b.append(s);
+  b.className = `carte ${type === 'libre' ? 'libre' : 'cases'}`; b.dataset.dessin = d.id;
+  // Le trait et la couleur dans un même cadre aux proportions de la feuille : ils se superposent exactement.
+  const cadre = document.createElement('span'); cadre.className = 'cadre'; cadre.append(s); b.append(cadre);
   if (o) {
     for (const [z, c] of Object.entries(resumer(o.base, o.actions).couleurs)) peindre(s, z, c);
-    if (o.vignette) { const i = new Image(); i.src = o.vignette; i.alt = ''; b.append(i); }
+    if (o.vignette) { const i = new Image(); i.src = o.vignette; i.alt = ''; cadre.append(i); }
   }
   if (type !== 'cases') { const t = document.createElement('span'); t.className = 'badge'; t.innerHTML = image(type === 'libre' ? 'crayon' : 'numeros'); b.append(t); }
   bouton(b, () => { sons.sonFeuille(); montrerAtelier(d.id, type); });
