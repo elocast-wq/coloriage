@@ -13,7 +13,7 @@ export const RAYONS = {
   carres: { type: 'numeros', liste: carres, parPage: 9 },
   libre: { type: 'libre', liste: fonds, parPage: 9 },
 };
-export const rayonDe = (type, id) => Object.keys(RAYONS).find(r => RAYONS[r].type === type && RAYONS[r].liste.some(d => d.id === id));
+export const rayonDe = (type, id) => Object.keys(RAYONS).find(r => RAYONS[r].liste.some(d => d.id === id && (d.type ?? RAYONS[r].type) === type));
 // 24 couleurs, rangées par familles de trois.
 export const COULEURS = [
   '#ee3338', '#a81f2d', '#ff7b6b',  '#ff8a1f', '#ffb95e', '#ffcfa3',
@@ -22,14 +22,18 @@ export const COULEURS = [
   '#8f4fe0', '#ff79b4', '#d6278f',  '#8b91a0', '#38343f', '#ffffff'];
 
 const NS = 'http://www.w3.org/2000/svg';
+// Un coloriage importé : les zones, puis les traits noirs par-dessus.
+export const texteFeuille = f => `<svg xmlns="${NS}" viewBox="0 0 1000 900"><g stroke="none" fill-rule="evenodd">${f.formes.map((d, i) => `<path data-z="${i + 1}" d="${d}" fill="#fff"/>`).join('')}<path pointer-events="none" fill="#24202e" d="${f.traits}"/></g></svg>`;
 const sources = new Map();
 let copie = 0;
 async function texte(f) {
   if (f.carre) return texteCarres(f);
+  if (f.perso) return texteFeuille(f);
   const r = await fetch(`${f.dossier}/${f.id}.svg`);
   if (!r.ok) throw new Error(`dessin ${f.id}`);
   return r.text();
 }
+export const oublierSvg = id => sources.delete(id);
 export async function chargerSvg(id) {
   if (!sources.has(id)) sources.set(id, new DOMParser().parseFromString(await texte(FICHES[id]), 'image/svg+xml').documentElement);
   // Le même dessin peut être deux fois dans la page : chaque copie a ses propres identifiants de découpe.

@@ -19,7 +19,8 @@ export function etiqueter(svg, dessin) {
   const NS = 'http://www.w3.org/2000/svg', couche = document.createElementNS(NS, 'g');
   couche.setAttribute('class', 'etiquettes');
   for (const [z, [x, y, taille, empile, fond]] of Object.entries(FICHES[dessin].places ?? PLACES[dessin])) {
-    const g = document.createElementNS(NS, 'g'), n = numeroDe(dessin, z);
+    const n = numeroDe(dessin, z); if (n < 0) continue;   // zone laissée sans numéro
+    const g = document.createElementNS(NS, 'g');
     g.dataset.pour = z; g.setAttribute('transform', `translate(${x} ${y}) scale(${taille})`);
     // Sur un petit détail noir (le moyeu d'une roue), un rond blanc garde le chiffre bien lisible.
     g.innerHTML = `<g class="saut">${fond ? `<circle class="fond" r="${fond}"/>` : ''}${marque(n, empile)}</g>`;

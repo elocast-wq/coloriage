@@ -6,8 +6,11 @@ import gi
 gi.require_version('Gtk', '3.0'); gi.require_version('WebKit2', '4.1')
 from gi.repository import Gtk, GLib, WebKit2
 racine = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); sortie = sys.argv[1]
+exemples = sys.argv[2] if len(sys.argv) > 2 else None   # dossier fabriqué par : node outils/tester-import.js dossier
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def translate_path(self, p):
+        return os.path.join(exemples, os.path.basename(p)) if exemples and p.startswith('/exemples/') else super().translate_path(p)
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=racine))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 AIDES = '''Element.prototype.setPointerCapture=()=>{};const dodo=t=>new Promise(r=>setTimeout(r,t));
@@ -26,6 +29,20 @@ ETAPES = [('s0-rayons', '''await dodo(1500);return document.querySelectorAll('.r
  ('s2-numeros', '''await tape('#retour');await tape('[data-rayon=numeros]');await dodo(800);await tape('[data-dessin=loutre]');await dodo(1500);await tape('.pastille:nth-child(3)');await dodo(700);return document.querySelectorAll('.luit').length;'''),
  ('s3-libre', '''await tape('#maison');await dodo(500);await tape('#retour');await tape('[data-rayon=libre]');await dodo(800);await tape('[data-dessin=mer]');await tape('[data-outil=tampon]');return 1;'''),
  ('s4-carres', '''await tape('#maison');await dodo(500);await tape('#retour');await tape('[data-rayon=carres]');await dodo(1200);return document.querySelectorAll('#cartes .carte').length;''')]
+IMPORT = '''const b=t=>[...document.querySelectorAll('#parents button')].find(e=>e.textContent.includes(t)),va=async t=>{for(let i=0;i<100&&!b(t);i++)await dodo(100);b(t).click();await dodo(150)};
+const fichier=async n=>{const f=new File([await(await fetch('exemples/'+n)).blob()],n);HTMLInputElement.prototype.click=function(){const d=new DataTransfer();d.items.add(f);this.files=d.files;this.dispatchEvent(new Event('change'))}};
+const pret=async()=>{for(let i=0;i<100;i++){const t=document.querySelector('.message')?.textContent??'';if(/zones à colorier/.test(t))return t;await dodo(100)}return 'jamais prêt '+document.querySelector('#parents').textContent};
+'''
+if exemples: ETAPES = [
+ ('s5-photo', IMPORT + '''await dodo(1500);const r=document.querySelector('#reglages');ev(r,'pointerdown',...c(r));await dodo(3200);ev(r,'pointerup',...c(r));for(const k of '0411'){b(k).click();await dodo(60)}
+ await fichier('photo.jpg');await va('Ajouter un coloriage');return await pret();'''),
+ ('s6-pdf', IMPORT + '''await va('Annuler');await fichier('feuilles.pdf');await va('Ajouter un coloriage');for(let i=0;i<100&&document.querySelectorAll('.vignettes canvas').length<3;i++)await dodo(100);return document.querySelectorAll('.vignettes canvas').length;'''),
+ ('s7-page', IMPORT + '''await va('Page 3');return await pret();'''),
+ ('s8-colorier', IMPORT + '''await va('Continuer');for(let i=0;i<60&&!document.querySelector('#parents input[type=text]');i++)await dodo(100);document.querySelector('#parents input[type=text]').value='Ours';await va('Créer l');await va('Terminer');await va('Retour aux dessins');await dodo(800);
+ await tape('[data-rayon^=album]');await dodo(600);await tape('#cartes .carte');await dodo(900);await tape('[data-outil=remplir]');const s=document.querySelector('.page').getBoundingClientRect();for(const[i,x,y]of[[1,300,300],[4,300,560],[7,500,700],[10,760,400],[14,40,40]]){await tape('.pastille:nth-child('+i+')');await pose(s.left+x/1000*s.width,s.top+y/900*s.height)}await tape('[data-outil=magique]');await dodo(300);
+ {const p=document.querySelector('.page'),P=(x,y)=>[s.left+x/1000*s.width,s.top+y/900*s.height],e=document.elementFromPoint(...P(720,560));ev(e,'pointerdown',...P(720,560));for(let i=0;i<40;i++)ev(p,'pointermove',...P(620+i*7,540+(i%2)*80));await dodo(200);ev(p,'pointerup',...P(800,600));}await dodo(1200);return [...document.querySelectorAll('#feuille [data-z]')].filter(e=>e.getAttribute('fill')!=='#fff').length;'''),
+ ('s9-image', IMPORT + '''await tape('#maison');await dodo(700);await tape('#retour');await dodo(400);const r=document.querySelector('#reglages');ev(r,'pointerdown',...c(r));await dodo(3200);ev(r,'pointerup',...c(r));for(const k of '0411'){b(k).click();await dodo(60)}
+ await va('Œuvres de Marius');await dodo(900);document.querySelector('.vignettes button').click();for(let i=0;i<80&&!document.querySelector('#parents img.grande');i++)await dodo(100);await dodo(500);return document.querySelector('#parents img.grande')?.naturalWidth;''')]
 w = Gtk.OffscreenWindow(); w.set_default_size(1366, 1024)
 v = WebKit2.WebView(); v.set_size_request(1366, 1024); w.add(v); w.show_all()
 def suite(i):

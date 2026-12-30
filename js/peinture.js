@@ -213,7 +213,14 @@ export class Peinture {
     g.globalCompositeOperation = 'destination-in'; g.drawImage(m.c, 0, 0, w, h);
     return total ? somme() / total : 0;
   }
-  vignette() {
-    const [c, g] = neuf(500, 450); g.drawImage(this.couche, 0, 0, 500, 450); return c.toDataURL('image/png');
+  vignette(couche = this.couche) {
+    const [c, g] = neuf(500, 450); g.drawImage(couche, 0, 0, 500, 450); return c.toDataURL('image/png');
+  }
+  /* La vignette d'une autre suite de gestes, sans toucher à la feuille. */
+  async vignetteDe(actions, png) {
+    const [c, g] = neuf(); g.scale(E, E);
+    if (png) { const u = URL.createObjectURL(new Blob([png], { type: 'image/png' })), i = new Image(); i.src = u; await i.decode().catch(() => {}); if (i.naturalWidth) g.drawImage(i, 0, 0, L, H); URL.revokeObjectURL(u); }
+    for (const a of actions) await this.appliquer(g, a);
+    const v = this.vignette(c); c.width = 0; return v;
   }
 }

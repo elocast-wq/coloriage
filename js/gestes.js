@@ -22,7 +22,7 @@ export function surveiller() {
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(t, suivre, { capture: true, passive: true });
   addEventListener('blur', () => { contacts.clear(); styletPose = false; });
   for (const t of ['touchstart', 'touchmove', 'gesturestart', 'gesturechange', 'contextmenu', 'selectstart', 'dragstart', 'dblclick'])
-    document.addEventListener(t, e => e.cancelable && e.preventDefault(), { passive: false });
+    document.addEventListener(t, e => e.cancelable && !(/^touch|^select/.test(t) && (e.target.closest ? e.target : e.target.parentElement)?.closest('#parents')) && e.preventDefault(), { passive: false });   // l'espace parent défile et accepte le clavier
   for (const t of ['pointerdown', 'pointerup', 'touchend']) addEventListener(t, reveiller, { capture: true, passive: true });
   addEventListener('pointerup', demanderPersistance, { once: true });
 }

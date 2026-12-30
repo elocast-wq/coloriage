@@ -116,8 +116,8 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     const touche = c => tape(`.clavier button:has-text("${c}")`);
     for (const c of '1234') await touche(c); await attendre(500);
     ok('mauvais code : reste fermé', await page.locator('.clavier').isVisible());
-    for (const c of '0411') await touche(c); await attendre(200); ok('bon code : réglages ouverts', await page.locator('[role=switch]').count() === 3); await photo('p2-reglages');
-    await tape('[role=switch]'); await tape('.fermer'); await aller(page, tape, 'libre', 'blanche'); await attendre(5300); await viser(); n = (await dessines()).total;
+    for (const c of '0411') await touche(c); await attendre(200); ok('bon code : menu ouvert', await page.locator('.ligne.va').count() === 6); await tape('.ligne.va:has-text("Réglages")'); ok('réglages ouverts', await page.locator('[role=switch]').count() === 3); await photo('p2-reglages');
+    await tape('[role=switch]'); await tape('#parents button:has-text("Retour")'); await tape('.fermer'); await aller(page, tape, 'libre', 'blanche'); await attendre(5300); await viser(); n = (await dessines()).total;
     await doigt([100, 600], [500, 600]); ok('réglage « doigt » désactivé : le doigt ne dessine plus', (await dessines()).total === n);
     await trait([[100, 700], [500, 700]]); ok('mais le stylet oui', (await dessines()).total > n);
   }
