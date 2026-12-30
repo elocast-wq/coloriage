@@ -1,10 +1,19 @@
-// Les dessins, du plus facile au plus riche. Règle : un contour fermé = une zone (data-z="1", "2"...).
-export const DESSINS = [
-  { id: 'pelleteuse', zones: 17 },
-  { id: 'loutre', zones: 20 },
-  { id: 'dragon', zones: 24 },
-];
-export const FONDS = ['blanche', 'route', 'mer', 'ciel'].map(id => ({ id }));
+// Tout ce que l'on peut colorier, rangé par rayons. Règle : un contour fermé = une zone (data-z="1", "2"...).
+import { DESSINS, CHIFFRES } from './catalogue.js';
+import { CARRES, texteCarres } from './carres.js';
+const FONDS = ['blanche', 'mer', 'route', 'ciel', 'foret', 'espace', 'neige', 'ville', 'arcenciel'].map(id => ({ id, zones: 0 }));
+const range = (liste, dossier) => liste.map(d => ({ ...d, dossier }));
+const coloriages = range(DESSINS, 'dessins'), chiffres = range(CHIFFRES, 'chiffres'), carres = range(CARRES), fonds = range(FONDS, 'fonds');
+export const FICHES = Object.fromEntries([...coloriages, ...chiffres, ...carres, ...fonds].map(d => [d.id, d]));
+// type : la façon de colorier (cases, numeros ou libre). Un même dessin peut être dans deux rayons : ce sont deux œuvres.
+export const RAYONS = {
+  coloriage: { type: 'cases', liste: coloriages, parPage: 9 },
+  numeros: { type: 'numeros', liste: coloriages, parPage: 9 },
+  chiffres: { type: 'cases', liste: chiffres, parPage: 12 },
+  carres: { type: 'numeros', liste: carres, parPage: 9 },
+  libre: { type: 'libre', liste: fonds, parPage: 9 },
+};
+export const rayonDe = (type, id) => Object.keys(RAYONS).find(r => RAYONS[r].type === type && RAYONS[r].liste.some(d => d.id === id));
 // 24 couleurs, rangées par familles de trois.
 export const COULEURS = [
   '#ee3338', '#a81f2d', '#ff7b6b',  '#ff8a1f', '#ffb95e', '#ffcfa3',
@@ -15,12 +24,14 @@ export const COULEURS = [
 const NS = 'http://www.w3.org/2000/svg';
 const sources = new Map();
 let copie = 0;
-export async function chargerSvg(id, dossier = 'dessins') {
-  if (!sources.has(id)) {
-    const r = await fetch(`${dossier}/${id}.svg`);
-    if (!r.ok) throw new Error(`dessin ${id}`);
-    sources.set(id, new DOMParser().parseFromString(await r.text(), 'image/svg+xml').documentElement);
-  }
+async function texte(f) {
+  if (f.carre) return texteCarres(f);
+  const r = await fetch(`${f.dossier}/${f.id}.svg`);
+  if (!r.ok) throw new Error(`dessin ${f.id}`);
+  return r.text();
+}
+export async function chargerSvg(id) {
+  if (!sources.has(id)) sources.set(id, new DOMParser().parseFromString(await texte(FICHES[id]), 'image/svg+xml').documentElement);
   // Le même dessin peut être deux fois dans la page : chaque copie a ses propres identifiants de découpe.
   const svg = document.importNode(sources.get(id), true), suffixe = `-${++copie}`;
   for (const c of svg.querySelectorAll('clipPath')) c.id += suffixe;

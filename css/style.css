@@ -13,18 +13,25 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
   padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 
 /* choisir */
-#choix{display:grid;place-items:center}
-#cartes{display:flex;flex-wrap:wrap;gap:min(5vmin,44px) min(3vw,44px);align-items:center;justify-content:center}
-.carte{position:relative;width:min(28vw,430px);background:var(--papier);border-radius:32px;padding:14px;box-shadow:var(--ombre);transition:transform .15s}
-.carte:nth-child(3n+1){transform:rotate(-2.5deg)}.carte:nth-child(3n+2){transform:translateY(-14px) rotate(1deg)}.carte:nth-child(3n){transform:rotate(2.5deg)}
+#accueil{display:grid;place-items:center}
+#rayons{display:flex;flex-wrap:wrap;gap:44px;align-items:center;justify-content:center;--large:min(28vw,42vh)}
+#choix{display:grid;gap:0 18px;grid-template:104px minmax(0,1fr) 104px 24px/104px minmax(0,1fr) 104px;place-items:center}
+#retour{grid-area:1/1}#avant{grid-area:2/1}#apres{grid-area:2/3}#cartes{grid-area:1/2/4/3}#points{grid-area:4/2}
+#avant svg{transform:scaleX(-1)}
+#cartes{--col:3;--lig:3;--large:min((100vw - 330px)/var(--col),((100vh - 130px)/var(--lig) - 24px)*1.1);display:grid;grid-template-columns:repeat(var(--col),auto);gap:24px;align-items:center;justify-content:center}
+#cartes.par12{--col:4}
+.cache{visibility:hidden}
+#points{display:flex;gap:16px}#points i{width:16px;height:16px;border-radius:50%;background:#e6cf9f}#points i.ici{background:var(--encre);transform:scale(1.25)}
+.rond{width:96px;height:96px;padding:15px;border-radius:50%;background:var(--papier);box-shadow:var(--ombre);transition:transform .12s}
+.rond.appui{transform:scale(.9)}
+.carte{position:relative;width:var(--large);background:var(--papier);border-radius:32px;padding:clamp(9px,.9vw,14px);box-shadow:var(--ombre);transition:transform .15s}
+.carte:nth-child(3n+1){transform:rotate(-1.8deg)}.carte:nth-child(3n+2){transform:translateY(-6px) rotate(1deg)}.carte:nth-child(3n){transform:rotate(1.8deg)}
 .carte.appui{transform:scale(.94)}
 .cadre{display:block;position:relative;width:100%;aspect-ratio:10/9;border-radius:20px;overflow:hidden}
 .cadre>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.cadre>svg{stroke-width:14}
+.cadre>svg{stroke-width:14}.carte.numeros .cadre>svg[stroke-width="5"]{stroke-width:6}
+.rayon .cadre>svg{background:#fff}.rayon svg[stroke-width="5"]{stroke-width:5}
 .carte.libre .cadre>svg{stroke:none}
-.carte.libre{width:min(20.5vw,300px)}
-.carte>.badge{position:absolute;right:-12px;bottom:-14px;width:76px;height:76px;padding:14px;border-radius:50%;background:var(--papier);box-shadow:var(--ombre);pointer-events:none}
-.badge svg{overflow:visible}
 #reglages{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:52px;height:52px;padding:12px;opacity:.3;transition:opacity .2s,transform 3s linear}
 #reglages.appui{opacity:.8;transform:scale(1.5)}
 
@@ -58,7 +65,8 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 .pastille:nth-child(4n+1) i{border-radius:51% 49% 42% 58%/58% 47% 53% 42%}
 .pastille:not(.active) i{transform:scale(.96)}
 .pastille.active i{position:relative;z-index:1;transform:scale(1.3);box-shadow:inset -6px -7px 0 #0000001c,inset 7px 8px 0 -2px #ffffff45,0 0 0 5px var(--papier),0 0 0 9px var(--encre)}
-/* par numéros */
+/* par numéros : pas d'outils, toute la hauteur pour la feuille */
+#atelier.numeros #feuille{grid-area:1/2/3/3}
 .chiffre{fill:none;stroke:var(--encre);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
 .symbole{fill:var(--encre);stroke:var(--encre);stroke-width:4;stroke-linejoin:round}
 .etiquettes{pointer-events:none}.etiquettes .fond{fill:#fff;stroke:none}
@@ -77,6 +85,11 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
   #outils{grid-area:1/1}#feuille{grid-area:2/1}#barre{grid-area:3/1}#palette{grid-area:4/1}#tampons{grid-area:2/1}
   #outils{flex-direction:row;padding:0 8px}
   #palette{grid-auto-flow:column;grid-template:repeat(3,1fr)/repeat(8,minmax(0,1fr))}
+  #atelier.numeros #feuille{grid-area:2/1/4/2}
+  #choix{grid-template:104px minmax(0,1fr) 104px/104px minmax(0,1fr) 104px;gap:18px 0}
+  #cartes{grid-area:2/1/3/4;--large:min((100vw - 110px)/var(--col),((100vh - 330px)/var(--lig) - 24px)*1.1)}#cartes.par12{--col:3;--lig:4}
+  #avant{grid-area:3/1}#apres{grid-area:3/3}#points{grid-area:3/2}
+  #rayons{--large:min(42vw,27vh)}
   .numeros #palette{grid-template:1fr/none;grid-auto-columns:minmax(0,1fr)}
 }
 .remue{animation:remue .4s}

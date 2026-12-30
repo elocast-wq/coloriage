@@ -18,12 +18,21 @@
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<main id="choix" class="ecran">
-  <div id="cartes"></div>
+<main id="accueil" class="ecran" hidden>
+  <div id="rayons"></div>
   <button id="reglages" aria-label="Espace parent, appui de 3 secondes">
     <svg viewBox="0 0 64 64"><path fill="none" d="M10 18H34M50 18H54M10 32H16M32 32H54M10 46H38M54 46H54"/><circle cx="42" cy="18" r="7"/><circle cx="24" cy="32" r="7"/><circle cx="46" cy="46" r="7"/></svg>
   </button>
 </main>
+<section id="choix" class="ecran" hidden>
+  <button id="retour" class="rond" aria-label="Retour à l'accueil">
+    <svg viewBox="0 0 64 64"><path fill="#ffd23f" d="M14 30V54H50V30"/><path fill="#ff5a4e" d="M6 32L32 9L58 32Z"/><path fill="#fff" d="M26 54V40H38V54"/></svg>
+  </button>
+  <button id="avant" class="rond" aria-label="Page précédente"></button>
+  <div id="cartes"></div>
+  <button id="apres" class="rond" aria-label="Page suivante"></button>
+  <div id="points"></div>
+</section>
 
 <section id="atelier" class="ecran" hidden>
   <div id="outils">

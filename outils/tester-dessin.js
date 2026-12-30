@@ -1,5 +1,5 @@
 // Contrôle du crayon magique, du dessin libre, du stylet et de l'espace parent.
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), aller = require('./aller.js');
 const racine = path.join(__dirname, '..'), captures = process.env.CAPTURES, partie = process.argv[2];   // magique | libre | main
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png' };
 let echecs = 0;
@@ -39,7 +39,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   const zigzag = (x0, y0, x1, y1, pas) => { const l = []; for (let y = y0, s = 0; y <= y1; y += pas, s ^= 1) l.push([s ? x1 : x0, y], [s ? x0 : x1, y]); return l; };
 
   if (!partie || partie === 'magique') {
-    await tape('[data-dessin=pelleteuse]'); await viser(); await tape('[data-outil=magique]'); await tape('[data-taille="2"]'); await tape('.pastille:nth-child(1)');
+    await aller(page, tape, 'coloriage', 'pelleteuse'); await viser(); await tape('[data-outil=magique]'); await tape('[data-taille="2"]'); await tape('.pastille:nth-child(1)');
     await trait(zigzag(300, 440, 990, 640, 40)); await attendre(400); await photo('m1-magique');
     let d = await dessines(); const zs = Object.keys(d.v);
     ok('crayon magique : la couleur reste dans la zone de départ', zs.length === 1 && d.total > 2000, JSON.stringify(d.v));
@@ -62,7 +62,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await attendre(1800); await tape('#maison'); await attendre(400); await photo('m3-choisir');
   }
   if (!partie || partie === 'libre') {
-    await tape('[data-dessin=mer]'); await viser(); await tape('[data-taille="1"]');
+    await aller(page, tape, 'libre', 'mer'); await viser(); await tape('[data-taille="1"]');
     const vague = (y, k = 60) => Array.from({ length: 25 }, (_, i) => [80 + i * 34, y + Math.sin(i / 2) * k]);
     const couleur = n => tape(`.pastille:nth-child(${n})`);
     await tape('[data-outil=feutre]'); await couleur(1); await trait(vague(120));
@@ -96,11 +96,11 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await viser(); await tape('[data-outil=pinceau]'); await tape('[data-taille="2"]');
     await page.evaluate(() => { window.temps = []; let t0 = performance.now(); (function f(t) { temps.push(t - t0); t0 = t; if (temps.length < 400) requestAnimationFrame(f); })(t0); });
     await trait(zigzag(60, 60, 940, 860, 160)); const t = await page.evaluate(() => temps.slice(5).sort((a, b) => a - b)); ok('fluidité (sans carte graphique ici)', true, `médiane ${t[t.length >> 1].toFixed(0)} ms, 95 % sous ${t[Math.floor(t.length * .95)].toFixed(0)} ms`);
-    await tape('#maison'); await tape('[data-dessin=ciel]'); await attendre(300); await photo('l4-ciel'); await tape('#maison'); await tape('[data-dessin=route]'); await attendre(300); await photo('l5-route');
+    await aller(page, tape, 'libre', 'ciel'); await attendre(300); await photo('l4-ciel'); await aller(page, tape, 'libre', 'route'); await attendre(300); await photo('l5-route');
   }
   if (!partie || partie === 'main') {
     ok('aucun texte visible', (await page.evaluate(() => document.body.innerText)).trim() === '');
-    await page.touchscreen.tap(...await centre('[data-dessin=blanche]')); await attendre(300); await viser();
+    await aller(page, async s => { await attendre(300); await page.touchscreen.tap(...await centre(s)); await attendre(200); }, 'libre', 'blanche'); await attendre(300); await viser();
     await page.touchscreen.tap(...await centre('[data-outil=feutre]')); await attendre(150);
     const doigt = async (a, b) => { const [x, y] = P(...a), [u, v] = P(...b); await T('touchStart', [{ x, y }]); for (let k = 1; k <= 10; k++) await T('touchMove', [{ x: x + (u - x) * k / 10, y: y + (v - y) * k / 10 }]); await T('touchEnd', []); await attendre(200); };
     await doigt([100, 100], [500, 200]); let n = (await dessines()).total; ok('le doigt dessine', n > 200, `${n} points`);
@@ -109,7 +109,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     { const [x, y] = P(700, 700); await T('touchStart', [{ x, y }]); for (let k = 1; k < 9; k++) await T('touchMove', [{ x: x + k * 6, y }]); await attendre(400); await souris('mousePressed', ...P(200, 500)); await attendre(100); await T('touchEnd', []); await souris('mouseReleased', ...P(200, 500)); await attendre(250);
       const m = (await dessines()).total - n; ok('paume avant le stylet : sa trace disparaît', m > 0 && m < 200, `${m} points, le point du stylet`); n += m; }
     await doigt([100, 400], [500, 400]); ok('juste après le stylet : les doigts sont ignorés', (await dessines()).total === n);
-    await tape('#maison'); await attendre(300);
+    await tape('#maison'); await attendre(300); await tape('#retour'); await attendre(300);
     // Espace parent
     const [gx, gy] = await centre('#reglages'); await souris('mousePressed', gx, gy); await attendre(2000); await souris('mouseReleased', gx, gy); await attendre(100); ok('appui de 2 s : l’espace parent reste fermé', await page.locator('#parents').isHidden());
     await souris('mousePressed', gx, gy); await attendre(3200); await souris('mouseReleased', gx, gy); await attendre(150); ok('appui de 3 s : code demandé', await page.locator('.code').isVisible()); await photo('p1-code');
@@ -117,7 +117,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     for (const c of '1234') await touche(c); await attendre(500);
     ok('mauvais code : reste fermé', await page.locator('.clavier').isVisible());
     for (const c of '0411') await touche(c); await attendre(200); ok('bon code : réglages ouverts', await page.locator('[role=switch]').count() === 3); await photo('p2-reglages');
-    await tape('[role=switch]'); await tape('.fermer'); await tape('[data-dessin=blanche]'); await attendre(5300); await viser(); n = (await dessines()).total;
+    await tape('[role=switch]'); await tape('.fermer'); await aller(page, tape, 'libre', 'blanche'); await attendre(5300); await viser(); n = (await dessines()).total;
     await doigt([100, 600], [500, 600]); ok('réglage « doigt » désactivé : le doigt ne dessine plus', (await dessines()).total === n);
     await trait([[100, 700], [500, 700]]); ok('mais le stylet oui', (await dessines()).total > n);
   }

@@ -1,9 +1,10 @@
 // Garde toute l'application sur l'iPad. Changer VERSION à chaque publication.
-const VERSION = 'marius-9';
+const VERSION = 'marius-10';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js',
-  'dessins/loutre.svg', 'dessins/pelleteuse.svg', 'dessins/dragon.svg',
-  'fonds/blanche.svg', 'fonds/route.svg', 'fonds/mer.svg', 'fonds/ciel.svg',
+  'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js', 'js/catalogue.js', 'js/carres.js',
+  ...'pelleteuse chat fusee loutre gateau phare tracteur sousmarin caserne camion escargot chateau dragon herisson hibou train arrosage pieuvre tortue cabane renard licorne robot ours'.split(' ').map(d => `dessins/${d}.svg`),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => `chiffres/chiffre-${n}.svg`),
+  ...'blanche route mer ciel foret espace neige ville arcenciel'.split(' ').map(f => `fonds/${f}.svg`),
   'icones/icone-180.png', 'icones/icone-192.png', 'icones/icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(
   caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

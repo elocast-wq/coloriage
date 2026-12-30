@@ -1,16 +1,16 @@
-import { DESSINS, FONDS, COULEURS, FORMAT, chargerSvg, moderniser, peindre, etaler } from './dessins.js';
+import { FICHES, RAYONS, rayonDe, COULEURS, FORMAT, chargerSvg, moderniser, peindre, etaler } from './dessins.js';
 import { toutLire, lireFond, enregistrer } from './stockage.js';
 import { Peinture, resumer, L, H } from './peinture.js';
 import { TAMPONS, imageTampon } from './tampons.js';
-import { image, TAILLES } from './outils.js';
+import { image, TAILLES, AFFICHE_LIBRE, FLECHE } from './outils.js';
 import { lire, noter, reglages } from './reglages.js';
 import { surveiller, bouton, appuiLong, estPaume, styletActif, contacts } from './gestes.js';
-import { NUMEROS, numeroDe, marque, etiqueter, dire } from './numeros.js';
+import { numeroDe, marque, etiqueter, dire } from './numeros.js';
 import { ouvrirParents } from './parents.js';
 import * as sons from './sons.js';
 
 const $ = id => document.getElementById(id);
-const choix = $('choix'), atelier = $('atelier'), feuille = $('feuille'), palette = $('palette'), barre = $('barre');
+const accueil = $('accueil'), choix = $('choix'), atelier = $('atelier'), feuille = $('feuille'), palette = $('palette'), barre = $('barre');
 const GESTES_MAX = 90, GESTES_GARDES = 50;   // on peut toujours annuler au moins 50 gestes
 
 const oeuvres = new Map();   // id -> œuvre, voir nouvelle()
@@ -20,32 +20,67 @@ let animations = new Map();  // zone -> fonction qui termine l'animation
 const outil = { cases: lire('outil-cases') ?? 'remplir', libre: lire('outil-libre') ?? 'feutre', taille: Number(lire('taille') ?? 1), tampon: lire('tampon') ?? 'etoile' };
 if (!TAMPONS[outil.tampon]) outil.tampon = 'etoile';
 const outilActif = () => oeuvre.type === 'numeros' ? 'numeros' : outil[oeuvre.type];
-// Un dessin se colorie de deux façons, par cases ou par numéros : deux œuvres séparées, on retrouve la dernière utilisée.
-const facon = d => lire(`facon-${d}`) === 'numeros' && NUMEROS[d] ? 'numeros' : 'cases';
+const numeros = () => FICHES[oeuvre.dessin].numeros;
 
 surveiller();
 
-/* ---------- Écran 1 : choisir ---------- */
+/* ---------- Écran 1 : les rayons ---------- */
+const rond = (n, x, y, c) => `<g transform="translate(${x} ${y}) scale(3)"><path fill="${c}" d="M-68 6C-74 -34 -30 -52 6 -50C48 -50 74 -26 70 10C68 44 32 52 -4 50C-40 50 -64 38 -68 6Z"/><rect x="-50" y="-34" width="104" height="70" rx="24" fill="#fffdf8" stroke="none"/><g transform="translate(2 1) scale(.72)">${marque(n, false)}</g></g>`;
+async function affiche(rayon) {
+  if (rayon === 'libre') return AFFICHE_LIBRE;
+  if (rayon === 'numeros') return `<svg viewBox="0 0 1000 900" stroke-width="5"><path fill="#fff" stroke="none" d="M0 0H1000V900H0Z"/>${rond(0, 290, 210, '#ee3338')}${rond(1, 700, 450, '#4cc7f4')}${rond(2, 290, 690, '#ffd21f')}</svg>`;
+  const id = { coloriage: 'loutre', chiffres: 'chiffre-3', carres: 'carre-coeur' }[rayon], s = await chargerSvg(id), f = FICHES[id];
+  const teintes = f.numeros ?? [['#ee3338', [2]], ['#ffd21f', [3]], ['#4cc7f4', [4]], ['#8ed43f', [5]], ['#ff79b4', [6]]];
+  for (const [c, zones] of teintes) for (const z of zones) if (rayon !== 'coloriage' || z !== 1) peindre(s, z, c);
+  return s;
+}
+async function montrerAccueil() {
+  if (!$('rayons').children.length) $('rayons').append(...await Promise.all(Object.keys(RAYONS).map(async nom => {
+    const b = document.createElement('button'), cadre = document.createElement('span'), a = await affiche(nom);
+    b.className = 'carte rayon'; b.dataset.rayon = nom; b.setAttribute('aria-label', nom); cadre.className = 'cadre';
+    typeof a === 'string' ? cadre.innerHTML = a : cadre.append(a);
+    b.append(cadre); bouton(b, () => { sons.sonFeuille(); montrerChoix(nom); });
+    return b;
+  })));
+  choix.hidden = atelier.hidden = true; accueil.hidden = false;
+}
+
+/* ---------- Écran 2 : choisir ---------- */
+let rayon = null, pages = {};   // la page affichée de chaque rayon
 async function carte(d, type) {
-  const s = await chargerSvg(d.id, type === 'libre' ? 'fonds' : 'dessins'), o = oeuvres.get(`${type}:${d.id}`);
+  const s = await chargerSvg(d.id), o = oeuvres.get(`${type}:${d.id}`);
   const b = document.createElement('button');
-  b.className = `carte ${type === 'libre' ? 'libre' : 'cases'}`; b.dataset.dessin = d.id;
+  b.className = `carte ${type}`; b.dataset.dessin = d.id;
   // Le trait et la couleur dans un même cadre aux proportions de la feuille : ils se superposent exactement.
   const cadre = document.createElement('span'); cadre.className = 'cadre'; cadre.append(s); b.append(cadre);
+  // Une mosaïque montre en pâle ce qu'elle va devenir ; un dessin par numéros montre ses chiffres.
+  if (d.carre) for (const [c, zones] of d.numeros) for (const z of zones) peindre(s, z, `color-mix(in srgb,${c} 30%,#fff)`);
+  else if (type === 'numeros') etiqueter(s, d.id);
   if (o) {
-    for (const [z, c] of Object.entries(resumer(o.base, o.actions).couleurs)) peindre(s, z, c);
+    for (const [z, c] of Object.entries(resumer(o.base, o.actions).couleurs)) { peindre(s, z, c); s.querySelector(`[data-pour="${z}"]`)?.remove(); }
     if (o.vignette) { const i = new Image(); i.src = o.vignette; i.alt = ''; cadre.append(i); }
   }
-  if (type !== 'cases') { const t = document.createElement('span'); t.className = 'badge'; t.innerHTML = image(type === 'libre' ? 'crayon' : 'numeros'); b.append(t); }
   bouton(b, () => { sons.sonFeuille(); montrerAtelier(d.id, type); });
   return b;
 }
-async function montrerChoix() {
+let demande = 0;
+async function montrerChoix(nom = rayon) {
   await quitterFeuille();
   noter('ouvert', '');
-  $('cartes').replaceChildren(...await Promise.all([...DESSINS.map(d => carte(d, facon(d.id))), ...FONDS.map(d => carte(d, 'libre'))]));
-  atelier.hidden = true; choix.hidden = false;
+  const { type, liste, parPage } = RAYONS[rayon = nom], nb = Math.ceil(liste.length / parPage), p = pages[nom] = Math.max(0, Math.min(nb - 1, pages[nom] ?? 0)), moi = ++demande;
+  const cartes = await Promise.all(liste.slice(p * parPage, (p + 1) * parPage).map(d => carte(d, type)));
+  if (moi !== demande || oeuvre) return;
+  $('cartes').className = `par${parPage}`; $('cartes').replaceChildren(...cartes);
+  $('points').replaceChildren(...nb > 1 ? Array.from({ length: nb }, (_, i) => { const e = document.createElement('i'); e.classList.toggle('ici', i === p); return e; }) : []);
+  $('avant').classList.toggle('cache', p === 0); $('apres').classList.toggle('cache', p === nb - 1);
+  choix.dataset.rayon = nom;
+  accueil.hidden = atelier.hidden = true; choix.hidden = false;
 }
+for (const [id, pas] of [['avant', -1], ['apres', 1]]) {
+  $(id).innerHTML = FLECHE;
+  bouton($(id), () => { pages[rayon] += pas; sons.sonCouleur(pas > 0 ? 8 : 4); montrerChoix(); });
+}
+bouton($('retour'), () => { demande++; sons.sonFeuille(); montrerAccueil(); });
 async function quitterFeuille() {
   if (!oeuvre) return;
   finirTrait(); terminerAnimations(); fermerTampons();
@@ -60,13 +95,12 @@ function garderVignette(o, p) {
   enregistrer(o);
 }
 
-/* ---------- Écran 2 : colorier ou dessiner ---------- */
+/* ---------- Écran 3 : colorier ou dessiner ---------- */
 async function montrerAtelier(dessin, type) {
-  const s = await chargerSvg(dessin, type === 'libre' ? 'fonds' : 'dessins'), id = `${type}:${dessin}`;
+  const s = await chargerSvg(dessin), id = `${type}:${dessin}`;
   if (oeuvre) return;
   oeuvre = oeuvres.get(id) ?? nouvelle(id, type, dessin);
   oeuvres.set(id, oeuvre);
-  if (type !== 'libre') noter(`facon-${dessin}`, type);
   if (type === 'numeros') etiqueter(s, dessin);
   svg = s; peinture = new Peinture(svg);
   page = document.createElement('div'); page.className = 'page';
@@ -81,11 +115,12 @@ async function montrerAtelier(dessin, type) {
   const o = oeuvre;
   if (o.fond) peinture.suite(async () => { const png = await lireFond(o.id); await peinture?.lireFond(png); });
   if (o.fond || o.actions.length) peinture.rejouer(o.actions);
-  choix.hidden = true; atelier.hidden = false;
+  accueil.hidden = choix.hidden = true; atelier.hidden = false;
+  if (/^chiffre-/.test(dessin) && reglages.son) dire(Number(dessin.slice(8)) - 1, reglages.anglais ? 'en' : 'fr');
   noter('ouvert', `${type}:${dessin}`);
   montrerBarre(); etatBoutons();
 }
-const zones = () => DESSINS.find(d => d.id === oeuvre.dessin)?.zones ?? 0;
+const zones = () => FICHES[oeuvre.dessin].zones;
 function toutPeindre() {
   const { couleurs } = resumer(oeuvre.base, oeuvre.actions);
   for (let z = 1; z <= zones(); z++) peindre(svg, z, couleurs[z]);
@@ -108,7 +143,7 @@ function alleger() {
     enregistrer(o, png);
   }).finally(() => { allege = false; });
 }
-function remplir(forme, x, y, c = COULEURS[couleur]) {
+function remplir(forme, x, y, c = COULEURS[couleur], groupe) {
   if (!forme) return;
   const z = forme.dataset.zone ?? forme.dataset.z, { couleurs, crayon } = resumer(oeuvre.base, oeuvre.actions);
   sons.sonPeinture(oeuvre.type === 'numeros' ? numero * 4 : couleur);
@@ -117,24 +152,25 @@ function remplir(forme, x, y, c = COULEURS[couleur]) {
   const p = surPage(x, y);
   animations.set(z, etaler(svg, z, c, p.x, p.y));
   const a = { k: 'f', z, c };
+  if (groupe) a.s = groupe;
   if (crayon[z]) peinture.ajouter(a);
   delete oeuvre.couvertes[z];
   ajouter(a); verifierFin();
 }
 /* ---------- Par numéros ---------- */
 const couleursPosees = () => resumer(oeuvre.base, oeuvre.actions).couleurs;
-const complet = (n, posees) => NUMEROS[oeuvre.dessin][n][1].every(z => posees[z]);
+const complet = (n, posees) => numeros()[n][1].every(z => posees[z]);
 function premierNumero() {
-  const posees = couleursPosees(), n = NUMEROS[oeuvre.dessin].findIndex((_, i) => !complet(i, posees));
+  const posees = couleursPosees(), n = numeros().findIndex((_, i) => !complet(i, posees));
   return Math.max(0, n);
 }
-function toucherNumero(forme, x, y) {
+function toucherNumero(forme, x, y, glisse) {
   if (!forme) return;
   const z = forme.dataset.zone ?? forme.dataset.z;
   if (couleursPosees()[z]) return;
   // Pas la bonne couleur : la zone gigote un peu, sans bruit, et reste blanche.
-  if (numeroDe(oeuvre.dessin, z) !== numero) return gigoter(z);
-  remplir(forme, x, y, NUMEROS[oeuvre.dessin][numero][0]);
+  if (numeroDe(oeuvre.dessin, z) !== numero) return glisse || gigoter(z);
+  remplir(forme, x, y, numeros()[numero][0], glisse);
   illuminer();
   if (complet(numero, couleursPosees()) && !oeuvre.fini) sons.sonBravo();
 }
@@ -145,7 +181,7 @@ function gigoter(z) {
 // Les zones de la couleur choisie s'illuminent doucement ; une zone coloriée perd son étiquette.
 function illuminer() {
   if (oeuvre?.type !== 'numeros') return;
-  const posees = couleursPosees(), [c, liste] = NUMEROS[oeuvre.dessin][numero];
+  const posees = couleursPosees(), [c, liste] = numeros()[numero];
   svg.style.setProperty('--lueur', c);
   for (const f of svg.querySelectorAll('[data-z]')) if (f.dataset.z !== 'copie') f.classList.toggle('luit', liste.includes(Number(f.dataset.z)) && !posees[f.dataset.z]);
   for (const e of svg.querySelectorAll('[data-pour]')) e.classList.toggle('faite', !!posees[e.dataset.pour]);
@@ -153,14 +189,9 @@ function illuminer() {
 }
 function choisirNumero(n) {
   numero = n;
-  atelier.style.setProperty('--couleur', NUMEROS[oeuvre.dessin][n][0]);
+  atelier.style.setProperty('--couleur', numeros()[n][0]);
   marquerActive(n); illuminer();
 }
-async function changerFacon(type) {
-  const d = oeuvre.dessin;
-  sons.sonFeuille(); await quitterFeuille(); await montrerAtelier(d, type);
-}
-
 function tamponner(x, y) {
   const p = surPage(x, y), a = { k: 'x', n: outil.tampon, c: COULEURS[couleur], x: p.x, y: p.y, l: TAILLES.tampon[outil.taille], a: (Math.random() - .5) * .5 };
   sons.sonTampon(couleur);
@@ -185,7 +216,7 @@ function mesurer(z) {
 
 /* ---------- Stylet et doigt sur la feuille ---------- */
 const TAPE_MAX = 450, GLISSE_MAX = 24, MAIN_LARGE = 75;
-let geste = null, tape = null, cadre = null;
+let geste = null, tape = null, cadre = null, balai = null;   // balai : on glisse d'un carré à l'autre
 function surPage(x, y) { const r = page.getBoundingClientRect(); return { x: (x - r.left) / r.width * L, y: (y - r.top) / r.height * H }; }
 const aTrait = () => !['remplir', 'tampon', 'numeros'].includes(outilActif());
 
@@ -203,6 +234,7 @@ function poserSurFeuille(e) {
   const forme = e.target.closest('[data-z]');
   if (!aTrait()) {
     if (doigt) tape = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), forme };
+    else if (FICHES[oeuvre.dessin].carre) balayer(e.pointerId, forme, e.clientX, e.clientY);
     else agir(forme, e.clientX, e.clientY);
     return;
   }
@@ -219,6 +251,15 @@ function poserSurFeuille(e) {
   try { page.setPointerCapture(e.pointerId); } catch { /* le trait continue sans */ }
   peinture.dessiner(geste, () => { if (a.z && oeuvre === o) mesurer(a.z); });
 }
+// Dans une mosaïque, le stylet ou le doigt peut glisser : les bons carrés se remplissent au passage.
+function balayer(id, forme, x, y) {
+  if (balai?.id !== id) {
+    balai = { id, groupe: Date.now() };
+    const z = forme?.dataset.z;
+    if (z && numeroDe(oeuvre.dessin, z) !== numero) return toucherNumero(forme, x, y);
+  }
+  toucherNumero(forme, x, y, balai.groupe);
+}
 const agir = (forme, x, y) => {
   const nom = outilActif();
   if (nom === 'tampon') tamponner(x, y); else if (nom === 'numeros') toucherNumero(forme, x, y); else remplir(forme, x, y);
@@ -232,12 +273,21 @@ function point(e) {
   p.push(Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(geste.force * 100) / 100);
 }
 function glisser(e) {
+  if (tape?.id === e.pointerId && FICHES[oeuvre.dessin].carre && contacts.size === 1 && Math.hypot(e.clientX - tape.x, e.clientY - tape.y) > GLISSE_MAX) {
+    const t = tape; tape = null; balayer(t.id, t.forme, t.x, t.y);
+  }
+  if (balai?.id === e.pointerId) {
+    const pas = e.getCoalescedEvents?.() ?? [];
+    for (const c of pas.length ? pas : [e]) balayer(balai.id, document.elementFromPoint(c.clientX, c.clientY)?.closest('#feuille [data-z]'), c.clientX, c.clientY);
+    return;
+  }
   if (geste?.id !== e.pointerId) return;
   const liste = e.getCoalescedEvents?.() ?? [];
   for (const c of liste.length ? liste : [e]) point(c);
   geste.chemin = Math.max(geste.chemin, Math.hypot(e.clientX - geste.x, e.clientY - geste.y));
 }
 function lever(e) {
+  if (balai?.id === e.pointerId) { balai = null; return; }
   if (tape?.id === e.pointerId) {
     const t = tape; tape = null;
     if (e.type === 'pointerup' && !styletActif() && performance.now() - t.t <= TAPE_MAX && Math.hypot(e.clientX - t.x, e.clientY - t.y) <= GLISSE_MAX) agir(t.forme, t.x, t.y);
@@ -275,7 +325,9 @@ bouton($('annuler'), () => {
   finirTrait();
   if (!oeuvre.actions.length) return;
   terminerAnimations();
-  const a = oeuvre.actions.pop(), avant = resumer(oeuvre.base, oeuvre.actions);
+  const a = oeuvre.actions.pop();
+  while (a.s && oeuvre.actions.at(-1)?.s === a.s) oeuvre.actions.pop();   // un geste glissé s'annule d'un coup
+  const avant = resumer(oeuvre.base, oeuvre.actions);
   toutPeindre(); sons.sonAnnuler();
   // Un simple remplissage sur une zone sans crayon ne touche pas à la couche dessinée.
   if (a.k !== 'f' || avant.crayon[a.z]) peinture.rejouer(oeuvre.actions);
@@ -296,17 +348,13 @@ appuiLong($('reglages'), 3000, ouvrirParents);
 /* ---------- Barre d'outils ---------- */
 function montrerBarre() {
   const libre = oeuvre.type === 'libre', b = [];
-  for (const nom of libre ? ['feutre', 'crayon', 'pinceau', 'gomme', 'tampon'] : ['remplir', 'magique', ...NUMEROS[oeuvre.dessin] ? ['numeros'] : []]) {
+  if (oeuvre.type === 'numeros') return barre.replaceChildren();
+  for (const nom of libre ? ['feutre', 'crayon', 'pinceau', 'gomme', 'tampon'] : ['remplir', 'magique']) {
     const el = document.createElement('button');
     el.dataset.outil = nom; el.setAttribute('aria-label', nom);
     el.innerHTML = nom === 'tampon' ? imageTampon(outil.tampon) : image(nom);
     bouton(el, () => {
       if (!oeuvre) return;
-      if (oeuvre.type !== 'libre' && (nom === 'numeros') !== (oeuvre.type === 'numeros')) {
-        if (nom !== 'numeros') { outil.cases = nom; noter('outil-cases', nom); }
-        return changerFacon(nom === 'numeros' ? 'numeros' : 'cases');
-      }
-      if (nom === 'numeros') return;
       const deja = outilActif() === nom;
       outil[oeuvre.type] = nom; noter(`outil-${oeuvre.type}`, nom); sons.sonCouleur(4);
       if (nom === 'tampon' && (!deja || $('tampons').hidden)) $('tampons').hidden = false; else fermerTampons();
@@ -326,7 +374,7 @@ function montrerBarre() {
 }
 function etatBarre() {
   for (const el of barre.querySelectorAll('[data-outil]')) el.classList.toggle('active', el.dataset.outil === outilActif());
-  for (const el of barre.querySelectorAll('.taille')) { el.classList.toggle('active', Number(el.dataset.taille) === outil.taille); el.style.visibility = ['remplir', 'numeros'].includes(outilActif()) ? 'hidden' : ''; }
+  for (const el of barre.querySelectorAll('.taille')) { el.classList.toggle('active', Number(el.dataset.taille) === outil.taille); el.style.visibility = outilActif() === 'remplir' ? 'hidden' : ''; }
 }
 function fermerTampons() { $('tampons').hidden = true; }
 for (const nom of Object.keys(TAMPONS)) {
@@ -354,7 +402,7 @@ const pastille = (c, i, choisir, dessus = '') => {
 const LES_COULEURS = COULEURS.map((c, i) => pastille(c, i, i => { choisirCouleur(i); sons.sonCouleur(i); }));
 function montrerPalette() {
   if (oeuvre.type !== 'numeros') { palette.replaceChildren(...LES_COULEURS); return marquerActive(couleur); }
-  palette.replaceChildren(...NUMEROS[oeuvre.dessin].map(([c], i) => pastille(c, i, n => {
+  palette.replaceChildren(...numeros().map(([c], i) => pastille(c, i, n => {
     choisirNumero(n);
     if (!reglages.son || !dire(n, reglages.anglais ? 'en' : 'fr')) sons.sonCouleur(n * 4);
   }, `<svg viewBox="-66 -48 132 96">${marque(i, false)}</svg>`)));
@@ -386,8 +434,9 @@ async function demarrer() {
   } catch (e) { console.warn('lecture', e); }
   choisirCouleur(Math.min(COULEURS.length - 1, Number(lire('couleur')) || 0));
   const [type, dessin] = (lire('ouvert') ?? '').split(':');
-  const existe = type === 'cases' || type === 'numeros' && NUMEROS[dessin] ? DESSINS : type === 'libre' ? FONDS : [];
-  await (existe.some(d => d.id === dessin) ? montrerAtelier(dessin, type) : montrerChoix());
+  rayon = rayonDe(type, dessin) ?? null;
+  if (rayon) pages[rayon] = Math.floor(RAYONS[rayon].liste.findIndex(d => d.id === dessin) / RAYONS[rayon].parPage);
+  await (rayon ? montrerAtelier(dessin, type) : montrerAccueil());
 }
 demarrer();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('hors connexion', e));

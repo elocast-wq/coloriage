@@ -16,14 +16,16 @@ const c=e=>{const r=e.getBoundingClientRect();return[r.left+r.width/2,r.top+r.he
 const tape=async s=>{const e=document.querySelector(s),p=c(e);ev(e,'pointerdown',...p);ev(e,'pointerup',...p);await dodo(500)};
 const pose=async(x,y)=>{const e=document.elementFromPoint(x,y);ev(e,'pointerdown',x,y);ev(e,'pointerup',x,y);await dodo(60)};
 '''
-ETAPES = [('s1-accueil', '''await dodo(800);await tape('[data-dessin=pelleteuse]');await tape('[data-outil=magique]');await tape('[data-taille="2"]');await tape('.pastille:nth-child(14)');
+ETAPES = [('s0-rayons', '''await dodo(1500);return document.querySelectorAll('.rayon').length;'''),
+ ('s1-accueil', '''await dodo(800);await tape('[data-rayon=coloriage]');await dodo(800);await tape('[data-dessin=pelleteuse]');await tape('[data-outil=magique]');await tape('[data-taille="2"]');await tape('.pastille:nth-child(14)');
  {const p=document.querySelector('.page'),r=p.getBoundingClientRect(),P=(x,y)=>[r.left+x/1000*r.width,r.top+y/900*r.height],e=document.elementFromPoint(...P(900,60));ev(e,'pointerdown',...P(900,60));
  for(let y=30,s=0;y<900;y+=28,s^=1)for(let k=0;k<=20;k++){ev(p,'pointermove',...P(s?k*50:1000-k*50,y));}await dodo(200);ev(p,'pointerup',...P(500,880));await dodo(1500);
  await tape('[data-outil=remplir]');await tape('.pastille:nth-child(7)');for(const q of[[105,105],[400,180],[500,500],[840,560]])await pose(...P(...q));}
  await dodo(500);await tape('#maison');await dodo(1200);
- return [...document.querySelectorAll('.carte')].map(b=>{const s=b.querySelector('svg');return [b.dataset.dessin,b.offsetWidth+'x'+b.offsetHeight,'svg '+s.clientWidth+'x'+s.clientHeight,'img '+(b.querySelector('img')?.offsetWidth)+'x'+(b.querySelector('img')?.offsetHeight)].join(' ')});'''),
- ('s2-numeros', '''await tape('[data-dessin=loutre]');await tape('[data-outil=numeros]');await dodo(1500);await tape('.pastille:nth-child(3)');await dodo(700);return document.querySelectorAll('.luit').length;'''),
- ('s3-libre', '''await tape('#maison');await dodo(500);await tape('[data-dessin=mer]');await tape('[data-outil=tampon]');return 1;''')]
+ return [...document.querySelectorAll('#cartes .carte')].map(b=>{const s=b.querySelector('svg');return [b.dataset.dessin,b.offsetWidth+'x'+b.offsetHeight,'svg '+s.clientWidth+'x'+s.clientHeight,'img '+(b.querySelector('img')?.offsetWidth)+'x'+(b.querySelector('img')?.offsetHeight)].join(' ')});'''),
+ ('s2-numeros', '''await tape('#retour');await tape('[data-rayon=numeros]');await dodo(800);await tape('[data-dessin=loutre]');await dodo(1500);await tape('.pastille:nth-child(3)');await dodo(700);return document.querySelectorAll('.luit').length;'''),
+ ('s3-libre', '''await tape('#maison');await dodo(500);await tape('#retour');await tape('[data-rayon=libre]');await dodo(800);await tape('[data-dessin=mer]');await tape('[data-outil=tampon]');return 1;'''),
+ ('s4-carres', '''await tape('#maison');await dodo(500);await tape('#retour');await tape('[data-rayon=carres]');await dodo(1200);return document.querySelectorAll('#cartes .carte').length;''')]
 w = Gtk.OffscreenWindow(); w.set_default_size(1366, 1024)
 v = WebKit2.WebView(); v.set_size_request(1366, 1024); w.add(v); w.show_all()
 def suite(i):

@@ -1,6 +1,6 @@
 // Contrôle automatique dans Chromium, à la taille de l'iPad Pro 12,9".
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
-const racine = path.join(__dirname, '..'), captures = process.env.CAPTURES, partie = process.argv[2]; // partie : un dessin, « gestes », ou rien pour tout
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), aller = require('./aller.js');
+const racine = path.join(__dirname, '..'), captures = process.env.CAPTURES, partie = process.argv[2]; // partie : des dessins séparés par des virgules, « gestes », ou rien pour tout
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 let echecs = 0;
 const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' : 'ÉCHEC ', nom, info); };
@@ -39,10 +39,10 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   });
   await ouvrir(); await photo('1-choisir');
   ok('aucun texte visible', (await page.evaluate(() => document.body.innerText)).trim() === '');
-  const dessins = await page.$$eval('.carte', c => c.map(e => e.dataset.dessin));
-  for (const d of dessins) {
-    if (partie && partie !== d) continue;
-    await doigt(`[data-dessin="${d}"]`);
+  const rayons = await page.evaluate(async () => { const { RAYONS } = await import('./js/dessins.js'); return ['coloriage', 'chiffres'].flatMap(r => RAYONS[r].liste.map(d => [r, d.id])); });
+  for (const [r, d] of rayons) {
+    if (partie && !partie.split(',').includes(d)) continue;
+    await aller(page, doigt, r, d);
     const pts = await points(), n = Object.keys(pts).length;
     const petite = Math.min(...Object.values(pts).map(p => p.t));
     ok(`${d} : ${n} zones, la plus petite fait`, petite >= 44, `${petite} px ; à surveiller : ${Object.entries(pts).filter(([, p]) => p.t < 48).map(([z, p]) => z + '=' + p.t).join(' ') || 'aucune'}`);
@@ -108,7 +108,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   await photo('3-choisir-colorie');
   if (!partie || partie === 'gestes') {
 
-  await doigt('[data-dessin="loutre"]');
+  await aller(page, doigt, 'coloriage', 'loutre');
   const p = (await points())[1];
   if (partie) for (const q of Object.values(await points())) await stylet(q.x, q.y);
   await page.waitForTimeout(500);
