@@ -2,8 +2,10 @@
 Ensuite : node outils/etiquettes.js, puis les contrôles."""
 from dessins import D
 from chiffres import ids
+from vivants import V
 import json
 for d in D: d.ecrire()
+for d in V: d.ecrire('vivants')
 f = {d.id: [d.niveau, d.fiche()] for d in D}
 # Les trois premiers dessins viennent de outils/dessiner.py.
 f['pelleteuse'] = [1, [['#ffd21f', [3, 6, 7, 10, 11, 12, 14, 15, 16]], ['#4cc7f4', [1, 17]], ['#9c623c', [2, 5]], ['#8b91a0', [4, 8, 9, 13]]]]
@@ -14,5 +16,6 @@ ORDRE = 'pelleteuse chat fusee loutre gateau phare tracteur sousmarin caserne ca
 assert sorted(ORDRE) == sorted(f)
 l = '\n'.join('  ' + json.dumps({'id': i, 'zones': sum(len(z) for _, z in f[i][1]), 'numeros': f[i][1]}, separators=(',', ':')) + ',' for i in ORDRE)
 c = '\n'.join('  ' + json.dumps({'id': d.id, 'zones': len(d.num)}) + ',' for d in ids)
-open('js/catalogue.js', 'w').write(f"// Fabriqué par outils/catalogue.py. numeros : une ligne par couleur, avec ses zones.\nexport const DESSINS = [\n{l}\n];\nexport const CHIFFRES = [\n{c}\n];\n")
-print(len(f), 'dessins,', len(ids), 'chiffres')
+v = '\n'.join('  ' + json.dumps({'id': d.id, 'zones': len(d.num), 'numeros': d.fiche()}, separators=(',', ':')) + ',' for d in V)
+open('js/catalogue.js', 'w').write(f"// Fabriqué par outils/catalogue.py. numeros : une ligne par couleur, avec ses zones.\nexport const DESSINS = [\n{l}\n];\nexport const CHIFFRES = [\n{c}\n];\n// Les dessins qui s'animent ; numeros : une idée de couleurs, pour l'image de l'accueil.\nexport const VIVANTS = [\n{v}\n];\n")
+print(len(f), 'dessins,', len(ids), 'chiffres,', len(V), 'dessins vivants')

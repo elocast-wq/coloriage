@@ -108,7 +108,7 @@ async function montrerOeuvre(d, debut) {
   const retour = () => montrerOeuvres(debut), o = app.oeuvres.get(d.oeuvre), vue = creer('div', 'place'), envoi = boutonTexte('fort', 'Préparation de l\'image…', () => {});
   envoi.disabled = true;
   montrer(false, 'Cette œuvre', vue, envoi, creer('p', '', 'Dans la feuille qui s\'ouvre : « Enregistrer l\'image » pour Photos, ou « Imprimer ».'),
-    boutonTexte('danger', 'Supprimer cette œuvre', () => confirmer('Supprimer cette œuvre ?', 'Elle disparaîtra aussi de la galerie de Marius.', 'Oui, supprimer', async () => { try { await app.supprimer([o.id]); retour(); } catch (e) { echec(e); } }, () => montrerOeuvre(d, debut))),
+    boutonTexte('danger', 'Supprimer cette œuvre', () => confirmer('Supprimer cette œuvre ?', 'Son coloriage sera effacé de cet iPad.', 'Oui, supprimer', async () => { try { await app.supprimer([o.id]); retour(); } catch (e) { echec(e); } }, () => montrerOeuvre(d, debut))),
     boutonTexte('doux', 'Retour', retour));
   const moi = ecranActuel();
   // L'image est prête avant l'appui : Safari n'ouvre le partage que juste après un toucher.

@@ -21,8 +21,7 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 #retour{grid-area:1/1}#avant{grid-area:2/1}#apres{grid-area:2/3}#cartes{grid-area:1/2/4/3}#points{grid-area:4/2}
 #avant svg{transform:scaleX(-1)}
 #cartes{--col:3;--lig:3;--large:min((100vw - 330px)/var(--col),((100vh - 130px)/var(--lig) - 24px)*1.1);display:grid;grid-template-columns:repeat(var(--col),auto);gap:24px;align-items:center;justify-content:center}
-#cartes.par12{--col:4}#cartes.par6{--lig:2}
-.fantome{opacity:.55}.fantome .cadre{border:6px dashed #e6cf9f}
+#cartes.par12{--col:4}
 .couverture{background:#fff}.hors-champ{position:absolute;left:-4000px;width:1000px;height:900px}
 .cache{visibility:hidden}
 #points{display:flex;gap:16px}#points i{width:16px;height:16px;border-radius:50%;background:#e6cf9f}#points i.ici{background:var(--encre);transform:scale(1.25)}
@@ -75,6 +74,9 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 .symbole{fill:var(--encre);stroke:var(--encre);stroke-width:4;stroke-linejoin:round}
 .etiquettes{pointer-events:none}.etiquettes .fond{fill:#fff;stroke:none}
 .etiquettes [data-pour]{transition:opacity .2s}.etiquettes .faite{opacity:0}
+.page.vivant>canvas{visibility:hidden}
+.manque{animation:manque .9s ease-in-out infinite alternate}
+@keyframes manque{to{fill:#ffe37a}}
 .luit{animation:luit 2.2s ease-in-out infinite alternate}
 @keyframes luit{from{fill:color-mix(in srgb,var(--lueur) 16%,#fff)}to{fill:color-mix(in srgb,var(--lueur) 50%,#fff)}}
 .numeros #palette{grid-template:none/1fr;grid-auto-rows:minmax(0,1fr)}
@@ -85,7 +87,6 @@ button svg{display:block;width:100%;height:100%;pointer-events:none;stroke:var(-
 .numeros .pastille.active i{transform:scale(1.24)}
 .numeros .pastille.complet:not(.active) i{opacity:.4;transform:scale(.8)}
 @media (orientation:portrait){
-  #cartes.par6{--col:2;--lig:3}
   #atelier{grid-template:104px minmax(0,1fr) 104px 280px/minmax(0,1fr)}
   #outils{grid-area:1/1}#feuille{grid-area:2/1}#barre{grid-area:3/1}#palette{grid-area:4/1}#tampons{grid-area:2/1}
   #outils{flex-direction:row;padding:0 8px}

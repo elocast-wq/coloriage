@@ -39,7 +39,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   });
   await ouvrir(); await photo('1-choisir');
   ok('aucun texte visible', (await page.evaluate(() => document.body.innerText)).trim() === '');
-  const rayons = await page.evaluate(async () => { const { RAYONS } = await import('./js/dessins.js'); return ['coloriage', 'chiffres'].flatMap(r => RAYONS[r].liste.map(d => [r, d.id])); });
+  const rayons = await page.evaluate(async () => { const { RAYONS } = await import('./js/dessins.js'); return ['coloriage', 'chiffres', 'vivants'].flatMap(r => RAYONS[r].liste.map(d => [r, d.id])); });
   for (const [r, d] of rayons) {
     if (partie && !partie.split(',').includes(d)) continue;
     await aller(page, doigt, r, d);
@@ -94,6 +94,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
       const b = await page.locator('.pastille').nth((z - 1) % 12).boundingBox(); await stylet(b.x + b.width / 2, b.y + b.height / 2);
       await stylet(pts[z].x, pts[z].y); await page.waitForTimeout(330);
       if (Object.keys(pts).length == z) { await photo(`fete-${d}`); await page.waitForTimeout(2000); }
+      if (r === 'vivants' && Object.keys(pts).length == z) break;   // il s'anime : voir tester-vivants.js
       const v = await changements();
       for (const autre in v) if (autre !== z) {
         deborde++; console.log(`        zone ${z} touche la zone ${autre} (${v[autre]} points)`);

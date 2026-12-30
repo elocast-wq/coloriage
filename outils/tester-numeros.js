@@ -16,7 +16,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
   await page.addInitScript(() => {
     window.dits = []; const v = [{ lang: 'fr-FR', localService: true, name: 'a' }, { lang: 'en-GB', localService: true, name: 'b' }, { lang: 'fr-FR', localService: false, default: true, name: 'internet' }];
     window.SpeechSynthesisUtterance = function (t) { this.text = t; };
-    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => window.sansVoix ? v.slice(2) : v, speak: m => dits.push(`${m.text}/${m.lang}/${m.voice?.name}`), cancel() {} } });
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => window.sansVoix ? v.slice(2) : v, speak: m => m.volume !== 0 && dits.push(`${m.text}/${m.lang}/${m.voice?.name}`), cancel() {} } });
   });
   await page.goto(url); await pret();
   const centre = async s => { const b = await page.locator(s).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
@@ -106,7 +106,7 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     if (await page.locator('#atelier').isVisible()) { await tape('#maison'); await tape('#retour'); }
     const tient = () => page.evaluate(() => [...document.querySelectorAll('.carte,.rond:not(.cache),#points i')].filter(e => e.offsetParent).every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));
     const chevauche = () => page.evaluate(() => { const l = [...document.querySelectorAll('.carte,.rond:not(.cache)')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect()); return l.some((a, i) => l.some((b, j) => j > i && a.left < b.right - 6 && b.left < a.right - 6 && a.top < b.bottom - 6 && b.top < a.bottom - 6)); });
-    ok('accueil : 6 rayons et la galerie', await page.locator('.rayon').count() === 7); await attendre(300);
+    ok('accueil : 7 rayons', await page.locator('.rayon').count() === 7); await attendre(300);
     for (const [forme, w, h] of [['paysage', 1366, 1024], ['portrait', 1024, 1366]]) {
       await page.setViewportSize({ width: w, height: h }); await attendre(300); await photo(`r-accueil-${forme}`);
       ok(`${forme}, accueil : tout tient à l’écran`, await tient() && !await chevauche());

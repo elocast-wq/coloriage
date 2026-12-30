@@ -1,4 +1,4 @@
-// Contrôle de l'import (image, photo, PDF), des albums, de la galerie, du partage et de la sauvegarde.
+// Contrôle de l'import (image, photo, PDF), des albums, du partage et de la sauvegarde.
 // Les exemples sont fabriqués ici, à partir de nos propres dessins. Avec un dossier en argument : fabrique seulement les exemples, pour safari.py.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), os = require('os');
 const racine = path.join(__dirname, '..'), captures = process.env.CAPTURES, tmp = process.argv[2] ?? fs.mkdtempSync(path.join(os.tmpdir(), 'import-'));
@@ -42,8 +42,7 @@ async function exemples(b) {
   const pret = () => page.waitForFunction(() => /zones à colorier|même zone/.test(document.querySelector('.message')?.textContent ?? ''), null, { timeout: 20000 }).then(() => page.locator('.message').textContent());
   const table = nom => page.evaluate(nom => new Promise(ok => { const r = indexedDB.open('marius'); r.onsuccess = () => { r.result.transaction(nom).objectStore(nom).getAll().onsuccess = e => { ok(e.target.result.map(x => ({ ...x, png: undefined }))); r.result.close(); }; }; }), nom);
 
-  await ouvrir(); await photo('i0-accueil'); ok('accueil sans texte', (await page.evaluate(() => document.body.innerText)).trim() === ''); ok('accueil : 6 rayons et la galerie', await page.locator('.rayon').count() === 7);
-  await tape('[data-rayon=galerie]'); await page.waitForSelector('.fantome'); await photo('i0-galerie-vide'); ok('galerie vide : des cadres, aucun texte', (await page.evaluate(() => document.body.innerText)).trim() === '');
+  await ouvrir(); await photo('i0-accueil'); ok('accueil sans texte', (await page.evaluate(() => document.body.innerText)).trim() === ''); ok('accueil : 7 rayons', await page.locator('.rayon').count() === 7);
   await parents(); await photo('i1-menu');
 
   // Une image, avec des numéros, dans un nouvel album.
@@ -109,11 +108,10 @@ async function exemples(b) {
   await tape('#maison'); await page.waitForSelector('#choix:not([hidden])'); await tape('#cartes .carte.numeros'); await page.waitForSelector('#feuille .etiquettes'); await attendre(300);
   for (let n = 0; n < feuille.numeros.length; n++) { await tape(page.locator('#palette .pastille').nth(n)); for (const z of feuille.numeros[n][1]) { await page.touchscreen.tap(...(await centre(z)).slice(0, 2)); await attendre(30); } } await attendre(600);
   ok('par numéros : le dessin importé se termine', (await table('oeuvres')).find(o => o.type === 'numeros')?.fini === true); await photo('i12-numeros');
-  // Feuille blanche : l'œuvre précédente reste dans la galerie.
-  await tape('#recommencer'); await attendre(300); await tape('#maison'); await page.waitForSelector('#choix:not([hidden])'); await tape('#retour'); await tape('[data-rayon=galerie]'); await page.waitForSelector('#choix[data-rayon=galerie]:not([hidden])'); await attendre(300); await photo('i13-galerie');
-  ok('galerie : le coloriage recommencé est gardé', await page.locator('#cartes [data-oeuvre*="~"]').count() === 1 && await page.locator('#cartes .carte').count() === 2 && (await page.evaluate(() => document.body.innerText)).trim() === '');
-  await tape('#cartes [data-oeuvre*="~"]'); await page.waitForSelector('#feuille svg'); await attendre(300); ok('galerie : toucher rouvre l\'œuvre avec ses couleurs', await page.evaluate(z => document.querySelector(`#feuille [data-z="${z}"]`).getAttribute('fill'), feuille.numeros[0][1][0]) === feuille.numeros[0][0]);
-  await page.reload(); await page.waitForSelector('#feuille svg'); await tape('#maison'); await page.waitForSelector('#choix[data-rayon=galerie]:not([hidden])'); ok('rouvert depuis la galerie, la maison y ramène', true); ok('aucune suppression chez Marius', await page.locator('#choix button:visible').evaluateAll(l => l.every(b => ['retour', 'avant', 'apres'].includes(b.id) || b.classList.contains('carte'))));
+  // Feuille blanche : l'œuvre précédente reste dans l'espace parent.
+  await tape('#recommencer'); await attendre(300); await tape('#maison'); await page.waitForSelector('#choix:not([hidden])'); await attendre(300);
+  ok('le coloriage recommencé est gardé', (await table('oeuvres')).some(o => o.id.includes('~') && o.actions.length > 3)); ok('aucune suppression chez Marius', await page.locator('#choix button:visible').evaluateAll(l => l.every(b => ['retour', 'avant', 'apres'].includes(b.id) || b.classList.contains('carte'))));
+  await tape('#retour'); await page.waitForSelector('#accueil:not([hidden])'); ok('accueil : pas de galerie', !await page.locator('[data-rayon=galerie]').count());
 
   // Espace parent : partager, supprimer, sauvegarder.
   await parents(); await tape(bouton('Œuvres de Marius')); await titre('Œuvres de Marius'); await attendre(400); await photo('i14-oeuvres'); await tape(page.locator('.vignettes button').nth(1)); await page.waitForSelector('#parents button:text("Enregistrer dans Photos")', { timeout: 20000 }); await attendre(300); await photo('i15-oeuvre');
@@ -129,7 +127,7 @@ async function exemples(b) {
   { const m = JSON.parse(fs.readFileSync(sauvegarde, 'utf8')); m.feuilles.push({ ...m.feuilles[0], id: 'feuille-piege', traits: '"/><script>alert(1)</script>' }); fs.writeFileSync(f('piege.json'), JSON.stringify(m)); }
   await choisir(bouton('Restaurer'), f('piege.json')); await titre('Restaurer cette sauvegarde ?'); await photo('i17-restaurer'); await tape(bouton('Restaurer')); await titre('C\'est restauré');
   ok('restauration complète, contenu suspect refusé', (await table('oeuvres')).length === avant.o && (await table('feuilles')).length === avant.f && !(await table('feuilles')).some(x => x.id === 'feuille-piege'));
-  await tape(bouton('Retour')); await tape(bouton('Retour aux dessins')); await page.waitForSelector('.rayon[data-rayon^=album]'); await tape('[data-rayon=galerie]'); await page.waitForSelector('#cartes [data-oeuvre]'); await tape('#cartes [data-oeuvre]'); await page.waitForSelector('#feuille svg'); ok('les œuvres restaurées se rouvrent', true);
+  await tape(bouton('Retour')); await tape(bouton('Retour aux dessins')); await page.waitForSelector('.rayon[data-rayon^=album]'); await tape('[data-rayon^=album]'); await page.waitForSelector('#cartes .carte'); await tape('#cartes .carte'); await page.waitForSelector('#feuille svg'); ok('les œuvres restaurées se rouvrent', true);
   ok('aucune erreur', erreurs.length === 0, erreurs.join(' | ')); ok('aucune requête vers un autre site', ailleurs.length === 0, ailleurs.join(' '));
   await b.close(); serveur.close(); fs.rmSync(tmp, { recursive: true }); console.log(echecs ? `${echecs} ÉCHEC(S)` : 'TOUT EST BON'); process.exit(echecs ? 1 : 0);
 })().catch(e => { console.error('ÉCHEC', e); process.exit(1); });

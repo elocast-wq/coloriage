@@ -215,6 +215,22 @@ export class Peinture {
     g.globalCompositeOperation = 'destination-in'; g.drawImage(m.c, 0, 0, w, h);
     return total ? somme() / total : 0;
   }
+  /* Le crayon découpé zone par zone, pour un dessin qui s'anime. couleurs : ce qui a été rempli dessous. */
+  async calques(zones, couleurs) {
+    const l = [];
+    for (const z of zones) {
+      const m = await this.masque(z), [c, g] = neuf(m.w, m.h), [, p] = neuf(50, 50, { willReadFrequently: true });
+      p.drawImage(m.c, 0, 0, 50, 50); p.globalCompositeOperation = 'source-in'; p.drawImage(this.couche, m.x, m.y, m.w, m.h, 0, 0, 50, 50);
+      const d = p.getImageData(0, 0, 50, 50).data, n = {};
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const t = [0, 1, 2].map(k => Math.min(255, Math.round(d[i + k] / 8) * 8)).join(); n[t] = (n[t] || 0) + 1; }
+      const teinte = couleurs[z] ?? `rgb(${Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '255,255,255'})`;
+      g.drawImage(m.c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = couleurs[z] ?? '#fff'; g.fillRect(0, 0, m.w, m.h);
+      g.globalCompositeOperation = 'source-atop'; g.drawImage(this.couche, -m.x, -m.y);
+      const b = await new Promise(ok => c.toBlob(ok, 'image/png')); c.width = 0;
+      if (b) l.push({ z, url: URL.createObjectURL(b), x: m.x / E, y: m.y / E, l: m.w / E, h: m.h / E, teinte });
+    }
+    return l;
+  }
   vignette(couche = this.couche) {
     const [c, g] = neuf(500, 450); g.drawImage(couche, 0, 0, 500, 450); return c.toDataURL('image/png');
   }
