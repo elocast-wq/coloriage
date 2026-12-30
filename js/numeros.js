@@ -34,7 +34,7 @@ const MOTS = { fr: ['un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'hui
 const REGIONS = { fr: 'fr-FR', en: 'en-GB' };
 export const dire = (n, langue) => prononcer(MOTS[langue][n], langue);
 const NOMS = ['a', 'bé', 'cé', 'dé', 'e', 'effe', 'gé', 'ache', 'i', 'ji', 'ka', 'elle', 'emme', 'enne', 'o', 'pé', 'ku', 'erre', 'esse', 'té', 'u', 'vé', 'double vé', 'ixe', 'i grec', 'zède'];
-export const direLettre = (l, langue) => prononcer(langue === 'fr' ? NOMS[l.charCodeAt(0) - 97] : l.toUpperCase(), langue);
+export const direLettre = (l, langue) => prononcer(l.length > 1 ? l[0].toUpperCase() + l.slice(1) : langue === 'fr' ? NOMS[l.charCodeAt(0) - 97] : l.toUpperCase(), langue);
 function prononcer(mot, langue) {
   try {
     const s = window.speechSynthesis, toutes = s?.getVoices() ?? [], v = toutes.filter(v => v.localService && v.lang.toLowerCase().startsWith(langue));

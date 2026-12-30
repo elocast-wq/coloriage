@@ -4,7 +4,7 @@ Application de coloriage familiale (HTML, CSS, JavaScript, sans framework). Aucu
 
 - L'accueil propose six rayons (`RAYONS` dans `js/dessins.js`) : coloriage, par numéros, chiffres, lettres, carrés, dessin libre ; puis la galerie et les albums ajoutés par les parents
 - `dessins/`, `chiffres/` : dessins originaux, une zone à colorier par numéro `data-z` ; `fonds/` : fonds du dessin libre
-- `js/lettres.js` : les 26 lettres à suivre en pointillés (tracé, sens, guide animé)
+- `js/lettres.js` : le prénom et les 26 lettres à suivre en pointillés (tracé, sens, guide animé)
 - `js/carres.js` : les mosaïques, une grille de 10 × 9 par dessin
 - `outils/dessins.py`, `outils/chiffres.py` : le tracé des dessins ; `python3 outils/catalogue.py` les fabrique, avec `js/catalogue.js` (couleurs par numéros)
 - `outils/dessiner.py` : le tracé des trois premiers dessins

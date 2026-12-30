@@ -29,22 +29,35 @@ const TRACES = {
   z: ['M310 150H690L310 750H690'],
 };
 const NS = 'http://www.w3.org/2000/svg', LARGE = 100;
-export const TRAIT = 50, ATTEINT = 44;   // largeur du trait de Marius ; distance à laquelle un point est « suivi »
-export const LETTRES = Object.keys(TRACES).map(l => ({ id: `lettre-${l}`, zones: 0, lettre: l, traces: TRACES[l] }));
+const TRAIT = 50, ATTEINT = 44;   // largeur du trait de Marius ; distance à laquelle un point est « suivi »
+export const traitDe = f => TRAIT * (f.k ?? 1);
+/* Le prénom entier : les mêmes lettres, resserrées côte à côte. k : l'échelle des traits et du guide. */
+const BORDS = { m: [260, 740, .31], a: [300, 700, .3], r: [340, 700, .28], i: [500, 500, 0], u: [310, 690, .27], s: [320, 680, .28] };
+function mot(texte, k, haut) {
+  const ECART = 66, larges = [...texte].map(l => (BORDS[l][1] - BORDS[l][0]) * BORDS[l][2]);
+  let x0 = (1000 - larges.reduce((a, b) => a + b) - ECART * (texte.length - 1)) / 2;
+  const traces = [...texte].flatMap((l, n) => {
+    const [g, , e] = BORDS[l], x = v => Math.round(x0 + (v - g) * e), y = v => Math.round(450 + (v - 450) * haut);
+    const suite = TRACES[l].map(d => d.replace(/([MLHVC])([^MLHVC]*)/g, (_, c, v) => c + v.trim().split(/[ ,]+/).map((q, i) => (c === 'V' || c !== 'H' && i % 2 ? y : x)(Number(q))).join(' ')));
+    x0 += larges[n] + ECART; return suite;
+  });
+  return { id: `prenom-${texte}`, zones: 0, lettre: texte, k, traces };
+}
+export const LETTRES = [mot('marius', .46, .58), ...Object.keys(TRACES).map(l => ({ id: `lettre-${l}`, zones: 0, lettre: l, traces: TRACES[l] }))];
 const dessin = (f, plus) => {
   const chemins = (attributs, liste = f.traces) => liste.map(d => `<path d="${d}" fill="none" stroke-linecap="round" stroke-linejoin="round" ${attributs}/>`).join('');
-  return `<svg xmlns="${NS}" viewBox="0 0 1000 900" stroke="none"><path fill="#fff3d6" stroke="none" d="M0 0H1000V900H0Z"/>${chemins(`stroke="#24202e" stroke-width="${LARGE + 24}"`)}${chemins(`data-z="1" stroke="#fff" stroke-width="${LARGE}"`)}${plus(chemins)}</svg>`;
+  return `<svg xmlns="${NS}" viewBox="0 0 1000 900" stroke="none"><path fill="#fff3d6" stroke="none" d="M0 0H1000V900H0Z"/>${chemins(`stroke="#24202e" stroke-width="${LARGE * (f.k ?? 1) + (f.k ? 16 : 24)}"`)}${chemins(`data-z="1" stroke="#fff" stroke-width="${LARGE * (f.k ?? 1)}"`)}${plus(chemins)}</svg>`;
 };
-export const texteLettre = f => dessin(f, c => `<g class="guide">${c('stroke="#8b91a0" stroke-width="13" stroke-dasharray="0.1 30"')}</g>`);
+export const texteLettre = f => dessin(f, c => `<g class="guide">${c(`stroke="#8b91a0" stroke-width="${f.k ? 9 : 13}" stroke-dasharray="0.1 ${f.k ? 20 : 30}"`)}</g>`);
 // L'image de l'accueil : le A, à moitié suivi.
-export const afficheLettres = () => dessin(LETTRES[0], c => c(`stroke="#8b91a0" stroke-width="16" stroke-dasharray="0.1 38"`) + c(`stroke="#4cc7f4" stroke-width="${TRAIT + 14}"`, [TRACES.a[0]]) + c(`stroke="#ff79b4" stroke-width="${TRAIT + 14}"`, ['M500 150L598 444']));
+export const afficheLettres = () => dessin({ traces: TRACES.a }, c => c(`stroke="#8b91a0" stroke-width="16" stroke-dasharray="0.1 38"`) + c(`stroke="#4cc7f4" stroke-width="${TRAIT + 14}"`, [TRACES.a[0]]) + c(`stroke="#ff79b4" stroke-width="${TRAIT + 14}"`, ['M500 150L598 444']));
 
 /* Des points réguliers le long de chaque trait. */
 const reperes = new Map();
 function points(f) {
   if (!reperes.has(f.id)) reperes.set(f.id, f.traces.map(d => {
     const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d);
-    const l = p.getTotalLength(), n = Math.max(2, Math.round(l / 24));
+    const l = p.getTotalLength(), n = Math.max(2, Math.round(l / (24 * (f.k ?? 1))));
     return Array.from({ length: n + 1 }, (_, i) => { const q = p.getPointAtLength(l * i / n); return [q.x, q.y]; });
   }));
   return reperes.get(f.id);
@@ -58,7 +71,7 @@ export function suivis(f, actions, avant) {
       if (vus.has(i)) return;
       for (const { p } of gestes) for (let k = 0; k < p.length; k += 3) {
         const j = Math.max(0, k - 3), dx = p[k] - p[j], dy = p[k + 1] - p[j + 1], u = dx || dy ? Math.max(0, Math.min(1, ((x - p[j]) * dx + (y - p[j + 1]) * dy) / (dx * dx + dy * dy))) : 0;
-        if (Math.hypot(p[j] + u * dx - x, p[j + 1] + u * dy - y) <= ATTEINT) { vus.add(i); return; }
+        if (Math.hypot(p[j] + u * dx - x, p[j + 1] + u * dy - y) <= ATTEINT * (f.k ?? 1)) { vus.add(i); return; }
       }
     });
     return [...vus];
@@ -78,14 +91,14 @@ export class Guide {
     cancelAnimationFrame(this.boucle); this.n = n; this.svg.replaceChildren(); this.svg.classList.remove('repos');
     if (n < 0) return;
     const p = document.createElementNS(NS, 'path'); p.setAttribute('d', this.f.traces[n]);
-    const l = p.getTotalLength(), en = t => p.getPointAtLength(l * t), [a] = [en(0)];
-    const fleche = t => { const q = en(t), r = en(Math.min(1, t + .02)); return `<path fill="none" stroke="#1f9e4c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M-14 -25L12 0L-14 25" transform="translate(${q.x} ${q.y}) rotate(${Math.atan2(r.y - q.y, r.x - q.x) * 180 / Math.PI})"/>`; };
+    const k = this.f.k ? .6 : 1, l = p.getTotalLength(), en = t => p.getPointAtLength(l * t), [a] = [en(0)];
+    const fleche = t => { const q = en(t), r = en(Math.min(1, t + .02)); return `<path fill="none" stroke="#1f9e4c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" d="M-14 -25L12 0L-14 25" transform="translate(${q.x} ${q.y}) rotate(${Math.atan2(r.y - q.y, r.x - q.x) * 180 / Math.PI}) scale(${k})"/>`; };
     const nb = Math.max(1, Math.round(l / 260));
-    this.svg.innerHTML = `${Array.from({ length: nb }, (_, i) => fleche((i + .75) / (nb + .25))).join('')}<circle cx="${a.x}" cy="${a.y}" r="34" fill="#1f9e4c" stroke="#fff" stroke-width="8"/><g class="etoile"><path fill="#ffd21f" stroke="#24202e" stroke-width="6" stroke-linejoin="round" d="M0 -40L11 -13L40 -11L18 8L25 37L0 21L-25 37L-18 8L-40 -11L-11 -13Z"/></g>`;
+    this.svg.innerHTML = `${Array.from({ length: nb }, (_, i) => fleche((i + .75) / (nb + .25))).join('')}<circle cx="${a.x}" cy="${a.y}" r="${34 * k}" fill="#1f9e4c" stroke="#fff" stroke-width="${8 * k}"/><g class="etoile"><path fill="#ffd21f" stroke="#24202e" stroke-width="6" stroke-linejoin="round" d="M0 -40L11 -13L40 -11L18 8L25 37L0 21L-25 37L-18 8L-40 -11L-11 -13Z"/></g>`;
     const etoile = this.svg.lastChild, duree = 700 + l * 1.7, pause = 900, debut = performance.now();
     const pas = t => {
-      const e = Math.max(0, t - debut) % (duree + pause), k = Math.min(1, e / duree), q = en(k);
-      etoile.setAttribute('transform', `translate(${q.x} ${q.y})`); etoile.setAttribute('opacity', e > duree ? Math.max(0, 1 - (e - duree) / 400) : 1);
+      const e = Math.max(0, t - debut) % (duree + pause), q = en(Math.min(1, e / duree));
+      etoile.setAttribute('transform', `translate(${q.x} ${q.y}) scale(${k})`); etoile.setAttribute('opacity', e > duree ? Math.max(0, 1 - (e - duree) / 400) : 1);
       this.boucle = requestAnimationFrame(pas);
     };
     pas(debut);

@@ -7,7 +7,7 @@ import { image, TAILLES, AFFICHE_LIBRE, AFFICHE_GALERIE, FLECHE, ECOUTER } from 
 import { lire, noter, reglages } from './reglages.js';
 import { surveiller, bouton, appuiLong, estPaume, styletActif, contacts } from './gestes.js';
 import { numeroDe, marque, etiqueter, dire, direLettre } from './numeros.js';
-import { Guide, TRAIT, suivis, suivant, afficheLettres } from './lettres.js';
+import { Guide, traitDe, suivis, suivant, afficheLettres } from './lettres.js';
 import { ouvrirParents } from './parents.js';
 import * as sons from './sons.js';
 
@@ -295,7 +295,7 @@ function poserSurFeuille(e) {
   if (oeuvre.type === 'cases' && !z) return;
   animations.get(z)?.();
   cadre = page.getBoundingClientRect();
-  const a = { k: 't', o: nom === 'magique' ? 'crayon' : nom, c: COULEURS[couleur], l: lettre ? TRAIT : TAILLES[nom][outil.taille], g: Math.floor(Math.random() * 1e4), p: [] };
+  const a = { k: 't', o: nom === 'magique' ? 'crayon' : nom, c: COULEURS[couleur], l: lettre ? traitDe(FICHES[oeuvre.dessin]) : TAILLES[nom][outil.taille], g: Math.floor(Math.random() * 1e4), p: [] };
   if (z) a.z = z;
   guide?.cacher();
   const o = oeuvre;

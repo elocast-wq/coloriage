@@ -16,6 +16,11 @@ let echecs = 0; const ok = (n, v, i = '') => { if (!v) echecs++; console.log(v ?
   // Rien ne sort de la lettre : on lit la couche dessinée et la forme de la lettre.
   const dehors = () => page.evaluate(() => { const c = document.querySelector('.page canvas'), r = document.querySelector('.page').getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let a = 0, n = 0; for (let y = 0; y < c.height; y += 10) for (let x = 0; x < c.width; x += 10) if (d[(y * c.width + x) * 4 + 3] > 200) { document.elementsFromPoint(r.left + x / c.width * r.width, r.top + y / c.height * r.height).some(e => e.dataset.z) ? n++ : a++; } return [n, a]; });
   await photo('l0-accueil'); await tape('[data-rayon=lettres]'); await page.waitForSelector('#choix:not([hidden])'); await attendre(200); await photo('l1-choix'); ok('sans texte', (await page.evaluate(() => document.body.innerText)).trim() === '');
+  // Le prénom entier, lettre après lettre.
+  { await tape('#cartes [data-dessin=prenom-marius]'); await page.waitForSelector('.demo .etoile', { state: 'attached' }); await attendre(700); await photo('p1'); const t = await traces('prenom-marius'); let saute = 0;
+    for (const [n, p] of t.entries()) { if (!await guide()) saute++; if (n === t.length - 1) ok('prénom : pas fini avant le dernier trait', !await fini('prenom-marius')); await suivre(p, n % 2 ? 5 : -5); if (n === 5) { await attendre(500); await photo('p2'); } }
+    await attendre(150); ok('prénom : les 12 traits, guidés un par un', t.length === 12 && !saute && await fini('prenom-marius') && !await guide()); const [n, a] = await dehors(); ok('prénom : rien ne dépasse', n > 1000 && a < n * .02, `${n}/${a}`);
+    ok('prénom : il est dit à l\'ouverture et à la fin', (await page.evaluate(() => dits.splice(0))).join() === 'Marius,Marius'); await attendre(1500); await photo('p3'); await tape('#maison'); await page.waitForSelector('#choix:not([hidden])'); await attendre(200); }
   const lettres = 'abcdefghijklmnopqrstuvwxyz', rates = [], sorties = [], etapes = [];
   for (const l of lettres) {
     const id = `lettre-${l}`; while (!await page.locator(`#cartes [data-dessin=${id}]`).count()) { await tape('#apres'); await attendre(200); }
