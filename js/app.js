@@ -1,4 +1,4 @@
-import { DESSINS, COULEURS, chargerSvg, peindre, etaler } from './dessins.js';
+import { DESSINS, COULEURS, FORMAT, chargerSvg, moderniser, peindre, etaler } from './dessins.js';
 import { toutLire, enregistrer, demanderPersistance } from './stockage.js';
 import * as sons from './sons.js';
 
@@ -82,7 +82,7 @@ async function montrerChoix() {
 /* ---------- Écran 2 : colorier ---------- */
 async function montrerAtelier(dessin) {
   const s = await chargerSvg(dessin.id), id = `cases:${dessin.id}`;
-  oeuvre = oeuvres.get(id) ?? { id, dessin: dessin.id, couleurs: {}, retours: [], fini: false };
+  oeuvre = oeuvres.get(id) ?? { id, format: FORMAT, dessin: dessin.id, couleurs: {}, retours: [], fini: false };
   oeuvres.set(id, oeuvre);
   svg = s;
   toutPeindre();
@@ -167,7 +167,12 @@ function feter() {
 
 /* ---------- Démarrage ---------- */
 async function demarrer() {
-  try { for (const o of await toutLire()) oeuvres.set(o.id, o); } catch (e) { console.warn('lecture', e); }
+  try { 
+    for (let o of await toutLire()) {
+      if (o.format !== FORMAT) { o = await moderniser(o); enregistrer(o); }
+      oeuvres.set(o.id, o);
+    }
+   } catch (e) { console.warn('lecture', e); }
   choisirCouleur(Math.min(COULEURS.length - 1, Number(lire('couleur')) || 0));
   const ouvert = DESSINS.find(d => d.id === lire('ouvert'));
   await (ouvert ? montrerAtelier(ouvert) : montrerChoix());

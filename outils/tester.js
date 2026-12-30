@@ -45,7 +45,26 @@ const ok = (nom, v, info = '') => { if (!v) echecs++; console.log(v ? '  ok  ' :
     await doigt(`[data-dessin="${d}"]`);
     const pts = await points(), n = Object.keys(pts).length;
     const petite = Math.min(...Object.values(pts).map(p => p.t));
-    ok(`${d} : ${n} zones, la plus petite fait`, petite >= 44, `${petite} px`);
+    ok(`${d} : ${n} zones, la plus petite fait`, petite >= 44, `${petite} px ; à surveiller : ${Object.entries(pts).filter(([, p]) => p.t < 48).map(([z, p]) => z + '=' + p.t).join(' ') || 'aucune'}`);
+    // Un contour fermé = une zone : on inonde chaque surface claire du dessin blanc et on regarde à qui elle appartient.
+    const { melanges, morceaux } = await page.evaluate(async b => {
+      const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+      const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0);
+      const p = g.getImageData(0, 0, i.width, i.height).data, W = i.width, vu = new Uint8Array(W * i.height), r = document.querySelector('#feuille>svg').getBoundingClientRect();
+      const x0 = Math.ceil(r.left) + 2, x1 = Math.floor(r.right) - 2, y0 = Math.ceil(r.top) + 2, y1 = Math.floor(r.bottom) - 2, parZone = {}, melanges = [];
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        if (vu[y * W + x] || p[(y * W + x) * 4] < 200) continue;
+        const pile = [[x, y]], zones = {}; let aire = 0; vu[y * W + x] = 1;
+        while (pile.length) { const [a, o] = pile.pop(); aire++;
+          if (a % 5 === 0 && o % 5 === 0 && p[(o * W + a) * 4] === 255) { const z = document.elementFromPoint(a + .5, o + .5)?.closest('[data-z]')?.dataset.z; if (z) zones[z] = (zones[z] || 0) + 1; }
+          for (const [m, n] of [[a + 1, o], [a - 1, o], [a, o + 1], [a, o - 1]]) if (m >= x0 && m < x1 && n >= y0 && n < y1 && !vu[n * W + m] && p[(n * W + m) * 4] >= 200) { vu[n * W + m] = 1; pile.push([m, n]); } }
+        const grandes = Object.keys(zones).filter(z => zones[z] > 8); if (grandes.length > 1) melanges.push(grandes.join('+'));
+        if (aire > 250) for (const z of grandes) (parZone[z] ??= []).push(aire);
+      }
+      return { melanges, morceaux: Object.entries(parZone).filter(([, l]) => l.length > 1).map(([z, l]) => z + ':' + l.join('/')) };
+    }, (await page.screenshot({ scale: 'css' })).toString('base64'));
+    ok(`${d} : aucune ligne manquante entre deux zones`, !melanges.length, melanges.join(' '));
+    console.log('        zones en plusieurs morceaux :', morceaux.join('  ') || 'aucune');
     // Zone par zone : on compare l'image avant et après, hors des 3 px autour de chaque frontière.
     let deborde = 0;
     await page.evaluate(() => {
