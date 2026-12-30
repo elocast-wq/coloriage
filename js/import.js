@@ -44,7 +44,7 @@ async function pages(fichier, retour) {
 /* ---------- Le cadrage et les traits ---------- */
 function preparer(source, retour) {
   let cadre = trouverPage(source), traits = null, decoupe = null, attente = 0;
-  const reglages = { epaisseur: 0, trous: 4 };
+  const reglages = { epaisseur: 0, trous: 6, textes: true };
   const bloc = creer('div', 'recadrer'), voile = creer('div', 'voile'), zone = creer('div', 'zone'), vue = creer('canvas'), etat = creer('p', 'message', ' ');
   const poignees = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => {
     const p = creer('div', 'poignee'); let prise = null;
@@ -64,14 +64,14 @@ function preparer(source, retour) {
     Object.assign(zone.style, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` });
     for (const [p, a, b] of poignees) Object.assign(p.style, { left: `${x + a * w}%`, top: `${y + b * h}%` });
   };
-  const poser = () => { voile.replaceChildren(source, zone); bloc.style.aspectRatio = `${source.width}/${source.height}`; bloc.style.width = `min(100%,${(36 * source.width / source.height).toFixed(2)}vh)`; bloc.replaceChildren(voile, ...poignees.map(p => p[0])); placer(); };
+  const poser = () => { voile.replaceChildren(source, zone); bloc.style.aspectRatio = `${source.width}/${source.height}`; bloc.style.width = `min(100%,${(32 * source.width / source.height).toFixed(2)}vh)`; bloc.replaceChildren(voile, ...poignees.map(p => p[0])); placer(); };
   const suite = boutonTexte('fort', 'Continuer', async () => { const d = decoupe; patienter('Préparation du coloriage…'); await souffler(); album({ ...finir(d) }, retour, () => preparer(source, retour)); });
   const recalculer = (relire, delai = 60) => {
     clearTimeout(attente); etat.textContent = 'Préparation…'; suite.disabled = true;
     if (relire) traits = null;
     attente = setTimeout(() => {
       if (!bloc.isConnected) return;
-      traits ??= lireTraits(source, cadre); decoupe = traits && decouper(traits, reglages);
+      traits ??= lireTraits(source, cadre, reglages.textes); decoupe = traits && decouper(traits, reglages);
       if (!decoupe) { etat.textContent = 'Aucun trait trouvé ici. Agrandissez le cadre vert ou choisissez une autre image.'; vue.width = vue.width; return; }
       apercu(decoupe, vue); suite.disabled = false;
       etat.textContent = decoupe.n < 3 ? 'Presque tout est dans la même zone : montez « Fermer les petits trous » ou épaississez les traits.' : `${decoupe.n} zones à colorier. Chaque teinte de l'aperçu est une zone.`;
@@ -82,13 +82,15 @@ function preparer(source, retour) {
     i.addEventListener('input', () => { reglages[nom] = Number(i.value); recalculer(false, 120); });
     l.append(creer('small', '', detail), i); return l;
   };
+  const textes = boutonTexte('ligne', 'Enlever les textes du bord', b => { reglages.textes = !reglages.textes; b.setAttribute('aria-checked', reglages.textes); recalculer(true); }, 'Titre, logo et mentions autour du dessin.');
+  textes.append(creer('b')); textes.setAttribute('role', 'switch'); textes.setAttribute('aria-checked', true);
   const gauche = creer('div'), droite = creer('div'), deux = creer('div', 'preparer');
   gauche.append(creer('h2', '', 'Le cadre'), bloc, boutonTexte('doux', 'Tourner l\'image', () => {
     const c = toile(source.height, source.width), g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(source, 0, 0);
     source = c; cadre = trouverPage(source); poser(); recalculer(true);
   }),
     curseur('epaisseur', 'Traits plus ou moins épais', 'À gauche plus fins, à droite plus épais.', -4, 6, .5),
-    curseur('trous', 'Fermer les petits trous', 'À monter si deux endroits différents ont la même teinte : la couleur ne débordera plus.', 0, 24, 1));
+    curseur('trous', 'Fermer les petits trous', 'À monter si deux endroits différents ont la même teinte : la couleur ne débordera plus.', 0, 24, 1), textes);
   droite.append(creer('h2', '', 'Le coloriage'), vue, etat);
   deux.append(gauche, droite);
   poser();

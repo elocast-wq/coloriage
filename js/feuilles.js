@@ -92,14 +92,29 @@ export function trouverPage(source) {
   return { x: x0 / g, y: y0 / g, w: (x1 - x0) / g, h: (y1 - y0) / g };
 }
 
-/* Les traits d'une image, nettoyés, avec les poussières et les bords de page en moins. */
-function encre(source, r, w, h, poussiere) {
+/* Les titres, logos et mentions du bord : une bande allongée de plusieurs petits signes, à l'écart du dessin. */
+function textesDuBord(m, w, h) {
+  const R = Math.round(Math.max(w, h) * .012), gros = new Uint8Array(m.length), signes = [], textes = [], reste = m.slice();
+  // Le dessin principal est mis à part : un logo collé à ses cheveux reste un logo.
+  let grand = 0, principal = null;
+  taches(m, w, h, (p, b) => { signes.push(b); const a = (b[2] - b[0]) * (b[3] - b[1]); if (a > grand) { grand = a; principal = p.slice(); } });
+  if (principal) for (const i of principal) reste[i] = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (reste[y * w + x]) for (let b = Math.max(0, y - R); b <= Math.min(h - 1, y + R); b++) gros.fill(1, b * w + Math.max(0, x - R), b * w + Math.min(w, x + R + 1));
+  taches(gros, w, h, (p, [x0, y0, x1, y1]) => {
+    const l = x1 - x0 + 1 - 2 * R, t = y1 - y0 + 1 - 2 * R, dans = signes.filter(b => b[0] >= x0 && b[1] >= y0 && b[2] <= x1 && b[3] <= y1).length;
+    const bande = l >= 4 * t && l > w * .15 && t < h * .1 && (y1 - R < h * .14 || y0 + R > h * .86) || t >= 4 * l && t > h * .15 && l < w * .1 && (x1 - R < w * .14 || x0 + R > w * .86);
+    if (bande && dans >= 5) textes.push([x0 / w, y0 / h, (x1 + 1) / w, (y1 + 1) / h]);
+  });
+  return textes;
+}
+/* Les traits d'une image, nettoyés, avec les poussières, les bords de page et les zones à « oublier » en moins. */
+function encre(source, r, w, h, poussiere, oublier = []) {
   const v = sansOmbre(flou(clarte(source, r, w, h), w, h), w, h), s = seuil(v, .5, .8), m = new Uint8Array(w * h);
   for (let i = 0; i < m.length; i++) m[i] = v[i] < s ? 1 : 0;
   const boite = [w, h, 0, 0];
   taches(m, w, h, (p, [x0, y0, x1, y1]) => {
     const bord = x0 < 3 && x1 < w * .05 || y0 < 3 && y1 < h * .05 || x1 > w - 4 && x0 > w * .95 || y1 > h - 4 && y0 > h * .95;
-    if (p.length < poussiere || bord) { for (const i of p) m[i] = 0; return; }
+    if (p.length < poussiere || bord || oublier.some(o => x0 >= o[0] * w - 1 && y0 >= o[1] * h - 1 && x1 <= o[2] * w + 1 && y1 <= o[3] * h + 1)) { for (const i of p) m[i] = 0; return; }
     boite[0] = Math.min(boite[0], x0); boite[1] = Math.min(boite[1], y0); boite[2] = Math.max(boite[2], x1); boite[3] = Math.max(boite[3], y1);
   });
   return { m, boite };
@@ -123,20 +138,22 @@ function distances(m, w, h) {
   return r;
 }
 /* Première étape, une fois par cadrage : la distance de chaque point au bord des traits (négative dans l'encre). */
-export function lireTraits(source, cadre) {
+export function lireTraits(source, cadre, sansTextes = true) {
   const g = Math.min(1, 700 / Math.max(cadre.w, cadre.h)), pw = Math.max(8, Math.round(cadre.w * g)), ph = Math.max(8, Math.round(cadre.h * g));
-  const { boite: b } = encre(source, cadre, pw, ph, 12);
+  let { boite: b } = encre(source, cadre, pw, ph, 12), textes = sansTextes ? textesDuBord(encre(source, cadre, pw, ph, 2).m, pw, ph) : [];
+  if (textes.length) { const { boite } = encre(source, cadre, pw, ph, 12, textes); if (boite[2] > boite[0] && boite[3] > boite[1]) b = boite; else textes = []; }
   if (b[2] <= b[0] || b[3] <= b[1]) return null;
   const fx = cadre.w / pw, fy = cadre.h / ph, r = { x: cadre.x + Math.max(0, b[0] - 2) * fx, y: cadre.y + Math.max(0, b[1] - 2) * fy };
   r.w = Math.min(cadre.x + cadre.w, cadre.x + (b[2] + 3) * fx) - r.x; r.h = Math.min(cadre.y + cadre.h, cadre.y + (b[3] + 3) * fy) - r.y;
   const e = Math.min((W - 2 * MARGE * K) / r.w, (HT - 2 * MARGE * K) / r.h), w = Math.max(8, Math.round(r.w * e)), h = Math.max(8, Math.round(r.h * e)), x0 = Math.round((W - w) / 2), y0 = Math.round((HT - h) / 2);
-  const { m } = encre(source, r, w, h, 27), M = new Uint8Array(N), V = new Uint8Array(N);
+  const ici = textes.map(o => [(cadre.x + o[0] * cadre.w - r.x) / r.w, (cadre.y + o[1] * cadre.h - r.y) / r.h, (cadre.x + o[2] * cadre.w - r.x) / r.w, (cadre.y + o[3] * cadre.h - r.y) / r.h]);
+  const { m } = encre(source, r, w, h, 27, ici), M = new Uint8Array(N), V = new Uint8Array(N);
   let aire = 0, tour = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) M[(y + y0) * W + x + x0] = m[y * w + x];
   // Un trait coupé par le bord de la page laisserait fuir la couleur : on ferme alors ce bord.
-  // Un trait qui longe seulement le bord ne compte pas.
-  const cote = (n, lire) => { const c = Uint8Array.from({ length: n }, (_, i) => lire(i)); for (let a = 0; a < n; a++) if (c[a]) { let b = a; while (b < n && c[b]) b++; if (b - a > 24 * K) c.fill(0, a, b); a = b; } return c; };
-  const haut = cote(w, x => m[3 * w + x]), bas = cote(w, x => m[(h - 4) * w + x]), gauche = cote(h, y => m[y * w + 3]), droite = cote(h, y => m[y * w + w - 4]);
+  // Un trait qui longe seulement le bord ne compte pas, ni un côté où le dessin s'arrête avant le cadre.
+  const cote = (n, coupe, lire) => { const c = Uint8Array.from({ length: n }, (_, i) => coupe ? lire(i) : 0); for (let a = 0; a < n; a++) if (c[a]) { let b = a; while (b < n && c[b]) b++; if (b - a > 24 * K) c.fill(0, a, b); a = b; } return c; };
+  const haut = cote(w, b[1] < 4, x => m[3 * w + x]), bas = cote(w, b[3] > ph - 5, x => m[(h - 4) * w + x]), gauche = cote(h, b[0] < 4, y => m[y * w + 3]), droite = cote(h, b[2] > pw - 5, y => m[y * w + w - 4]);
   if ([haut, bas, gauche, droite].some(c => c.includes(1))) {
     // Petite marge : les traits continuent jusqu'au bord de la feuille. Grande marge : un trait ferme ce côté.
     const mx = x0 <= 45 * K ? x0 : 0, my = y0 <= 45 * K ? y0 : 0, xa = x0 - mx, xb = mx ? W : x0 + w, ya = y0 - my, yb = my ? HT : y0 + h;
@@ -151,11 +168,11 @@ export function lireTraits(source, cadre) {
   for (let i = 0; i < N; i++) d[i] = (a[i] - c[i] + (M[i] ? .5 : -.5)) / K;
   // Des traits fins sont épaissis d'office, pour ressembler aux autres dessins.
   const epais = 2 * aire / Math.max(1, tour) / K;
-  return { d: flou(d, W, HT, 2), auto: Math.round(borne((9 - epais) / 2, 0, 3.5) * 2) / 2 };
+  return { d: flou(d, W, HT, 2), auto: Math.round(borne((6.5 - epais) / 2, 0, 3) * 2) / 2 };
 }
 
 /* Deuxième étape, à chaque réglage : épaisseur du trait et fermeture des trous -> zones. */
-export function decouper(traits, { epaisseur = 0, trous = 4 }) {
+export function decouper(traits, { epaisseur = 0, trous = 6 }) {
   const { d } = traits, e = traits.auto + epaisseur, z = new Int32Array(N), coeur = new Uint8Array(N), file = new Int32Array(N);
   let n = 0, fin = 0;
   for (let i = 0; i < N; i++) coeur[i] = d[i] - e > trous / 2 + .4 ? 1 : 0;
@@ -176,7 +193,7 @@ export function decouper(traits, { epaisseur = 0, trous = 4 }) {
     for (const j of [i % W < W - 1 ? i + 1 : i, i < N - W ? i + W : i]) { const b = z[j]; if (a !== b) { const p = d[i] > e && d[j] > e ? 30 : 1; touche[a].set(b, (touche[a].get(b) || 0) + p); touche[b].set(a, (touche[b].get(a) || 0) + p); } }
   }
   const chef = Int32Array.from({ length: n + 1 }, (_, i) => i), vivantes = new Set(Array.from({ length: n }, (_, i) => i + 1));
-  const petite = (i, f) => large[i] < 11 * f || aire[i] / K / K < 900 * f * f;
+  const petite = (i, f) => large[i] < 8 * f || aire[i] / K / K < 550 * f * f;
   for (let f = 1; ; f *= 1.15) {
     for (;;) {
       let p = 0; for (const i of vivantes) if (petite(i, f) && touche[i].size && (!p || aire[i] < aire[p])) p = i;
