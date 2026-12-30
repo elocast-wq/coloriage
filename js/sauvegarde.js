@@ -18,12 +18,12 @@ export async function sauvegarder(feuillesSeules = false) {
 
 /* Un fichier vient de l'extérieur : on ne garde que ce qui a exactement la forme attendue. */
 const texte = (v, max = 200) => typeof v === 'string' && v.length <= max, nombre = Number.isFinite, objet = v => v && typeof v === 'object' && !Array.isArray(v);
-const teinte = v => /^#[0-9a-f]{6}$/i.test(v), chemin = v => typeof v === 'string' && /^[MLZ0-9. -]*$/.test(v), image = v => v == null || typeof v === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
+const teinte = v => /^#[0-9a-f]{6}$/i.test(v), chemin = v => typeof v === 'string' && /^[MLQZ0-9. -]*$/.test(v), image = v => v == null || typeof v === 'string' && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
 const identifiant = v => texte(v, 80) && /^[\w:~-]+$/.test(v), zone = v => /^\d{1,3}$/.test(String(v));
 const geste = a => objet(a) && (a.k === 'r' || a.k === 'f' && zone(a.z) && teinte(a.c) || a.k === 'x' && texte(a.n, 30) && teinte(a.c) && [a.x, a.y, a.l, a.a].every(nombre)
   || a.k === 't' && ['feutre', 'crayon', 'pinceau', 'gomme'].includes(a.o) && (a.o === 'gomme' || teinte(a.c)) && nombre(a.l) && (!a.z || zone(a.z)) && Array.isArray(a.p) && a.p.length % 3 === 0 && a.p.every(nombre));
 const numeros = l => l == null || Array.isArray(l) && l.length > 0 && l.length <= 5 && l.every(n => Array.isArray(n) && teinte(n[0]) && Array.isArray(n[1]) && n[1].length && n[1].every(z => Number.isInteger(z) && z > 0));
-const feuille = f => objet(f) && identifiant(f.id) && f.id.startsWith('feuille-') && identifiant(f.album) && Number.isInteger(f.zones) && f.zones > 0 && f.zones < 500 && Array.isArray(f.formes) && f.formes.length === f.zones && f.formes.every(chemin) && chemin(f.traits)
+const feuille = f => objet(f) && identifiant(f.id) && f.id.startsWith('feuille-') && identifiant(f.album) && Number.isInteger(f.zones) && f.zones > 0 && f.zones < 500 && Array.isArray(f.formes) && f.formes.length === f.zones && f.formes.every(chemin) && chemin(f.traits) && (f.brut === undefined || chemin(f.brut))
   && numeros(f.numeros) && objet(f.places) && Object.entries(f.places).every(([z, p]) => zone(z) && Array.isArray(p) && p.length === 5 && p.every(nombre)) && Array.from({ length: f.zones }, (_, i) => i + 1).every(z => f.places[z]);
 const album = a => objet(a) && identifiant(a.id) && a.id.startsWith('album-') && texte(a.nom, 40) && image(a.couverture);
 const oeuvre = o => objet(o) && identifiant(o.id) && identifiant(o.dessin) && o.format === FORMAT && ['cases', 'numeros', 'trace', 'libre'].includes(o.type) && o.id.split('~')[0] === `${o.type}:${o.dessin}` && objet(o.base) && objet(o.base.couleurs) && Object.entries(o.base.couleurs).every(([z, c]) => zone(z) && teinte(c))

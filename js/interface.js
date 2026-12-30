@@ -16,7 +16,8 @@ export function montrer(large, titre, ...contenu) {
   return boite;
 }
 export const ecranActuel = () => tour;   // pour ne pas afficher un résultat arrivé après un changement d'écran
-export const cacher = () => { ecran.hidden = true; ecran.replaceChildren(); tour++; };
+// Le clavier a pu faire glisser la page : elle revient en haut.
+export const cacher = () => { ecran.hidden = true; ecran.replaceChildren(); tour++; for (const e of [document.documentElement, document.body, ...document.querySelectorAll('.ecran')]) e.scrollTop = 0; };
 export const patienter = texte => montrer(false, texte, creer('div', 'attente'));
 export const rangee = (...b) => { const r = creer('div', 'rangee'); r.append(...b.filter(Boolean)); return r; };
 export const message = (titre, texte, ...boutons) => montrer(false, titre, creer('p', '', texte), ...boutons);

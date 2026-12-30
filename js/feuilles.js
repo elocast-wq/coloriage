@@ -137,6 +137,7 @@ function distances(m, w, h) {
   const r = new Float32Array(d.length); for (let i = 0; i < r.length; i++) r[i] = Math.sqrt(Math.min(d[i], 1e8));
   return r;
 }
+const LISSE = 7;   // efface les marches d'escalier d'une petite image, garde les vrais angles
 /* Première étape, une fois par cadrage : la distance de chaque point au bord des traits (négative dans l'encre). */
 export function lireTraits(source, cadre, sansTextes = true) {
   const g = Math.min(1, 700 / Math.max(cadre.w, cadre.h)), pw = Math.max(8, Math.round(cadre.w * g)), ph = Math.max(8, Math.round(cadre.h * g));
@@ -168,7 +169,7 @@ export function lireTraits(source, cadre, sansTextes = true) {
   for (let i = 0; i < N; i++) d[i] = (a[i] - c[i] + (M[i] ? .5 : -.5)) / K;
   // Des traits fins sont épaissis d'office, pour ressembler aux autres dessins.
   const epais = 2 * aire / Math.max(1, tour) / K;
-  return { d: flou(d, W, HT, 2), auto: Math.round(borne((6.5 - epais) / 2, 0, 3) * 2) / 2 };
+  return { d: flou(d, W, HT, 2), lisse: flou(d, W, HT, LISSE), auto: Math.round(borne((6.5 - epais) / 2, 0, 3) * 2) / 2 };
 }
 
 /* Deuxième étape, à chaque réglage : épaisseur du trait et fermeture des trous -> zones. */
@@ -206,7 +207,13 @@ export function decouper(traits, { epaisseur = 0, trous = 6 }) {
   }
   const rang = new Map([...vivantes].map((v, i) => [v, i + 1])), final = Int32Array.from(chef, c => { while (chef[c] !== c) c = chef[c]; return rang.get(c) ?? 0; });
   for (let i = 0; i < N; i++) z[i] = final[z[i]];
-  return { z, n: rang.size, d, e };
+  return { z, n: rang.size, d, e, lisse: sansMiettes(traits.lisse, e) };
+}
+/* Les miettes de blanc coincées entre deux traits deviennent de l'encre. */
+function sansMiettes(lisse, e) {
+  const blanc = new Uint8Array(N), r = lisse.slice(); for (let i = 0; i < N; i++) blanc[i] = lisse[i] > e ? 1 : 0;
+  taches(blanc, W, HT, p => { if (p.length > 160 * K * K) return; let m = 0; for (const i of p) m = Math.max(m, lisse[i] - e); if (m < 2.2) for (const i of p) r[i] = e - .6; });
+  return r;
 }
 
 /* Simplifie une ligne brisée (Douglas et Peucker). */
@@ -225,6 +232,20 @@ function boucle(p, tol) {   // p : points d'une boucle fermée ; on la coupe en 
   const m = Math.floor(p.length / 4) * 2, r = [...simplifier(p.slice(0, m + 2), tol), ...simplifier([...p.slice(m), p[0], p[1]], tol).slice(2, -2)];
   if (r.length < 6) return '';
   let s = 'M'; for (let i = 0; i < r.length; i += 2) s += (i ? 'L' : '') + nb(r[i]) + ' ' + nb(r[i + 1]); return s + 'Z';
+}
+/* Une boucle lisse : de vraies courbes, et les angles francs restent des angles. */
+function courbe(p, tol) {
+  const n0 = p.length / 2; let q = p;
+  for (let f = 0; f < 3; f++) { const r = new Array(p.length); for (let i = 0; i < n0; i++) for (const k of [0, 1]) r[i * 2 + k] = (q[(i + n0 - 1) % n0 * 2 + k] + 2 * q[i * 2 + k] + q[(i + 1) % n0 * 2 + k]) / 4; q = r; }
+  const m = Math.floor(n0 / 2) * 2, s = [...simplifier(q.slice(0, m + 2), tol), ...simplifier([...q.slice(m), q[0], q[1]], tol).slice(2, -2)], n = s.length / 2;
+  if (n < 3) return '';
+  let t = '';
+  for (let i = 0; i < n; i++) {
+    const a = (i + n - 1) % n * 2, b = i * 2, c = (i + 1) % n * 2, ux = s[a] - s[b], uy = s[a + 1] - s[b + 1], vx = s[c] - s[b], vy = s[c + 1] - s[b + 1], lu = Math.hypot(ux, uy) || 1, lv = Math.hypot(vx, vy) || 1;
+    const vif = -(ux * vx + uy * vy) / lu / lv < .8, ku = vif ? Math.min(.5, 2.5 / lu) : .5, kv = vif ? Math.min(.5, 2.5 / lv) : .5;   // .8 : un virage de plus de 37°
+    t += `${i ? 'L' : 'M'}${nb(s[b] + ux * ku)} ${nb(s[b + 1] + uy * ku)}Q${nb(s[b])} ${nb(s[b + 1])} ${nb(s[b] + vx * kv)} ${nb(s[b + 1] + vy * kv)}`;
+  }
+  return t + 'Z';
 }
 /* Le contour de chaque zone, en suivant les bords des points. */
 function contours({ z, n }) {
@@ -247,7 +268,7 @@ function contours({ z, n }) {
   });
 }
 /* Les traits noirs, au contour bien lisse. */
-function tracer({ d: grille, e }) {
+function tracer({ lisse: grille, e }) {
   // Un bord vide tout autour : un trait qui touche le bord de la feuille reste une forme fermée.
   const w = W + 2, h = HT + 2, d = new Float32Array(w * h).fill(e + 1), suite = new Map(), v = i => e - d[i];   // positif dans l'encre
   for (let y = 0; y < HT; y++) d.set(grille.subarray(y * W, (y + 1) * W), (y + 1) * w + 1);
@@ -268,7 +289,7 @@ function tracer({ d: grille, e }) {
   while (suite.size) {
     const p = []; let k = suite.keys().next().value; const debut = k;
     do { const [x, y] = ou(k); p.push((x + .5) / K, (y + .5) / K); const b = suite.get(k); suite.delete(k); k = b; } while (k !== undefined && k !== debut);
-    if (p.length > 8) s += boucle(p, .3);
+    if (p.length > 8) s += courbe(p, .5);
   }
   return s;
 }
@@ -299,10 +320,23 @@ function placer({ z, n, d, e }) {
 }
 /* La feuille prête à être enregistrée. */
 export function finir(decoupe) { return { zones: decoupe.n, formes: contours(decoupe), traits: tracer(decoupe), places: placer(decoupe) }; }
+/* Redessine les traits d'une feuille déjà rangée, à l'épaisseur voulue. Les zones ne bougent pas : les coloriages restent bons. */
+export const EPAISSEURS = { fins: 7, moyens: 10, epais: 13 };
+export async function retracer(f, epaisseur) {
+  const t = toile(W, HT), g = t.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, HT); g.scale(K, K); g.fillStyle = '#000'; g.fill(new Path2D(f.brut ?? f.traits));
+  const px = g.getImageData(0, 0, W, HT).data, M = new Uint8Array(N), V = new Uint8Array(N); t.width = 0;
+  let aire = 0, tour = 0;
+  for (let i = 0; i < N; i++) { M[i] = px[i * 4] < 128 ? 1 : 0; V[i] = M[i] ^ 1; }
+  for (let i = 0; i < N; i++) if (M[i]) { aire++; if (M[i - 1] === 0 || M[i + 1] === 0 || M[i - W] === 0 || M[i + W] === 0) tour++; }
+  if (!aire) return f.traits;
+  const a = distances(M, W, HT), c = distances(V, W, HT), d = new Float32Array(N); for (let i = 0; i < N; i++) d[i] = (a[i] - c[i] + (M[i] ? .5 : -.5)) / K;
+  const large = 2 * aire / Math.max(1, tour) / K, e = borne((epaisseur - large) / 2, -large * .22, 4), lisse = flou(d, W, HT, LISSE);
+  return tracer({ lisse: sansMiettes(lisse, e), e });
+}
 /* L'aperçu : chaque zone dans une teinte pâle, pour voir d'un coup d'œil si la couleur va déborder. */
 export function apercu(decoupe, canvas, teintes = true) {
   canvas.width = W; canvas.height = HT;
-  const g = canvas.getContext('2d'), im = g.createImageData(W, HT), px = new Uint32Array(im.data.buffer), { z, d, e } = decoupe;
+  const g = canvas.getContext('2d'), im = g.createImageData(W, HT), px = new Uint32Array(im.data.buffer), { z, lisse: d, e } = decoupe;
   const roue = i => { const t = i * 2.399963, c = a => Math.round(212 + 40 * Math.cos(t + a)); return 255 << 24 | c(4.2) << 16 | c(2.1) << 8 | c(0); }, couleurs = Array.from({ length: decoupe.n + 1 }, (_, i) => teintes ? roue(i) : 0xffffffff);
   for (let i = 0; i < N; i++) {
     const t = borne((d[i] - e) * K + .5, 0, 1), c = couleurs[z[i]];

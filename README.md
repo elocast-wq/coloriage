@@ -14,5 +14,5 @@ Application de coloriage familiale (HTML, CSS, JavaScript, sans framework). Aucu
 - `js/parents.js`, `js/interface.js`, `js/sauvegarde.js` : espace parent, sauvegarde et restauration en un seul fichier
 - `bibliotheques/pdfjs/` : PDF.js 6.5.438 (Mozilla, licence Apache 2.0), chargé seulement à l'ouverture d'un PDF
 - `outils/safari.py` : captures avec WebKit, le moteur de Safari
-- `outils/tester.js`, `outils/tester-dessin.js`, `outils/tester-numeros.js`, `outils/tester-import.js`, `outils/tester-deux.js`, `outils/tester-lettres.js`, `outils/tester-vivants.js` : contrôles automatiques (Node et Playwright)
+- `outils/tester.js`, `outils/tester-dessin.js`, `outils/tester-numeros.js`, `outils/tester-import.js`, `outils/tester-deux.js`, `outils/tester-lettres.js`, `outils/tester-vivants.js`, `outils/tester-tri.js` : contrôles automatiques (Node et Playwright)
 - À chaque publication, changer `VERSION` dans `sw.js`

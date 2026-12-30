@@ -193,7 +193,9 @@ export function numeroter(f, garderNumeros, retour) {
 /* ---------- L'album ---------- */
 /* Une couverture au format d'une carte, remplie sans déformer. */
 export async function couvertureDepuis(canvas) {
-  const c = toile(600, 540), g = c.getContext('2d'), e = Math.max(600 / canvas.width, 540 / canvas.height);
+  // Une photo remplit la carte ; un logo, tout en largeur ou en hauteur, reste entier avec une marge.
+  const forme = canvas.width / canvas.height, logo = forme > 1.6 || forme < .75;
+  const c = toile(600, 540), g = c.getContext('2d'), e = logo ? Math.min(550 / canvas.width, 490 / canvas.height) : Math.max(600 / canvas.width, 540 / canvas.height);
   g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 540); g.drawImage(canvas, (600 - canvas.width * e) / 2, (540 - canvas.height * e) / 2, canvas.width * e, canvas.height * e);
   return c.toDataURL('image/jpeg', .85);
 }

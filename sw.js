@@ -1,5 +1,5 @@
 // Garde toute l'application sur l'iPad. Changer VERSION à chaque publication.
-const VERSION = 'marius-17';
+const VERSION = 'marius-18';
 const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/dessins.js', 'js/stockage.js', 'js/sons.js', 'js/peinture.js', 'js/tampons.js', 'js/reglages.js', 'js/parents.js', 'js/gestes.js', 'js/outils.js', 'js/numeros.js', 'js/places.js', 'js/catalogue.js', 'js/carres.js', 'js/lettres.js', 'js/vivants.js', 'js/perso.js', 'js/feuilles.js', 'js/import.js', 'js/interface.js', 'js/sauvegarde.js',
   ...'pdf.js pdf.worker.js jbig2.wasm openjpeg.wasm qcms_bg.wasm'.split(' ').map(f => `bibliotheques/pdfjs/${f}`),

@@ -4,7 +4,9 @@ import { reglages, regler } from './reglages.js';
 import { creer, boutonTexte, montrer, cacher, patienter, message, confirmer, rangee, choisirFichier, lireImage, partager, ecranActuel } from './interface.js';
 import { importer, numeroter, couvertureDepuis, vignetteFeuille, vignetteAlbum } from './import.js';
 import { sauvegarder, lireSauvegarde, restaurer } from './sauvegarde.js';
-import { feuilles, albums, feuillesDe, garder, jeter, charger } from './perso.js';
+import { feuilles, albums, feuillesDe, garder, garderFeuilles, jeter, charger, nouvelId, ALBUMS_MAX } from './perso.js';
+import { retracer, EPAISSEURS } from './feuilles.js';
+import { oublierSvg } from './dessins.js';
 
 const CODE = '0411';   // une barrière pour enfant, pas une protection : ce fichier est public
 let app = null;        // ce que js/app.js prête à l'espace parent
@@ -31,7 +33,7 @@ function menu() {
   const va = (titre, detail, action) => boutonTexte('ligne va', titre, action, detail);
   montrer(false, 'Espace parent',
     va('Ajouter des coloriages', 'Un ou plusieurs dessins : images, photos ou PDF.', () => importer(menu)),
-    va('Albums et feuilles', `${feuilles.size ? pluriel(feuilles.size, 'feuille ajoutée', 'feuilles ajoutées') : 'Vos coloriages ajoutés'}. Noms, couvertures, numéros.`, montrerAlbums),
+    va('Albums et feuilles', `${feuilles.size ? pluriel(feuilles.size, 'feuille ajoutée', 'feuilles ajoutées') : 'Vos coloriages ajoutés'}. Tri, logos, qualité des traits, numéros.`, montrerAlbums),
     va('Œuvres de Marius', 'Enregistrer dans Photos, imprimer ou supprimer.', () => montrerOeuvres(0)),
     va('Réglages', 'Doigt, sons, chiffres en anglais.', montrerReglages),
     va('Sauvegarder tout', 'Un seul fichier avec les œuvres, les feuilles et les réglages.', montrerSauvegarde),
@@ -64,13 +66,60 @@ function montrerAlbums() {
   montrer(true, 'Albums et feuilles', l.length ? grille(l, a => `${a.nom} (${feuillesDe(a.id).length})`, vignetteAlbum, montrerAlbum) : creer('p', '', 'Pas encore d\'album. Il se crée quand vous ajoutez votre premier coloriage.'),
     rangee(boutonTexte('fort', 'Ajouter des coloriages', () => importer(montrerAlbums)), feuilles.size && boutonTexte('doux', 'Envoyer vers un autre iPad', envoyerFeuilles), boutonTexte('doux', 'Retour', menu)));
 }
+/* Trier : on touche les dessins qui vont ensemble, puis leur album. */
+function trier(id, retour) {
+  const choisis = new Set(), l = feuillesDe(id), g = creer('div', 'vignettes');
+  const suite = boutonTexte('fort', '', () => destination([...choisis], id, retour));
+  const compter = () => { suite.disabled = !choisis.size; suite.textContent = choisis.size ? `Ranger ${pluriel(choisis.size, 'ce dessin', 'dessins').replace('1 ce', 'ce')}` : 'Touchez les dessins qui vont ensemble'; };
+  for (const f of l) {
+    const b = boutonTexte('', '', () => { choisis.has(f.id) ? choisis.delete(f.id) : choisis.add(f.id); b.classList.toggle('active', choisis.has(f.id)); b.setAttribute('aria-pressed', choisis.has(f.id)); compter(); });
+    b.setAttribute('aria-pressed', false); g.append(b); vignetteFeuille(f).then(v => b.prepend(v));
+  }
+  compter();
+  const bas = creer('div', 'collant'); bas.append(rangee(boutonTexte('doux', 'Terminé', retour), suite));
+  montrer(true, `Trier « ${albums.get(id).nom} »`, creer('p', '', 'Touchez tous les dessins d\'un même thème, puis choisissez leur album. Recommencez pour le thème suivant.'), g, bas);
+}
+function destination(ids, id, retour) {
+  const autres = [...albums.values()].filter(a => a.id !== id).sort((a, b) => a.creeLe - b.creeLe), nom = creer('input'); nom.type = 'text'; nom.maxLength = 40; nom.placeholder = 'Nom du thème';
+  const vers = async (album, b) => {
+    b.disabled = true;
+    try {
+      if (!album) { album = nouvelId('album'); await garder('albums', { id: album, nom: nom.value.trim() || `Album ${albums.size + 1}`, couverture: null, creeLe: Date.now() }); }
+      await garderFeuilles(ids.map(f => ({ ...feuilles.get(f), album })));
+      feuillesDe(id).length ? trier(id, retour) : montrerAlbums();
+    } catch (e) { echec(e); }
+  };
+  montrer(true, `Où ranger ${ids.length > 1 ? `ces ${ids.length} dessins` : 'ce dessin'} ?`, autres.length && creer('h2', '', 'Dans un album'), autres.length && grille(autres, a => `${a.nom} (${feuillesDe(a.id).length})`, vignetteAlbum, a => vers(a.id, {})),
+    albums.size < ALBUMS_MAX && creer('h2', '', 'Dans un nouvel album'), albums.size < ALBUMS_MAX && nom, albums.size < ALBUMS_MAX && boutonTexte('fort', 'Créer l\'album et ranger', b => vers(null, b)),
+    boutonTexte('doux', 'Annuler', () => trier(id, retour)));
+}
+/* La qualité des traits, pour une ou plusieurs feuilles. Les zones et les coloriages ne changent pas. */
+const plusTard = () => new Promise(ok => setTimeout(ok, 30));
+function embellir(ids, retour) {
+  const modele = feuilles.get(ids[0]), g = creer('div', 'vignettes traits'), choix = [['Aujourd\'hui', null], ['Traits fins', 'fins'], ['Traits moyens', 'moyens'], ['Traits épais', 'epais']];
+  let voulu = 'fins'; const boutons = new Map();
+  const suite = boutonTexte('fort', ids.length > 1 ? `Refaire les ${ids.length} dessins` : 'Refaire ce dessin', async () => {
+    const etat = creer('p', 'message'), jauge = creer('progress'); jauge.max = ids.length; jauge.value = 0; montrer(false, 'Les traits sont redessinés', etat, jauge, creer('p', '', 'Laissez l\'application ouverte.')); const moi = ecranActuel(), faits = [];
+    try {
+      for (const [i, id] of ids.entries()) { etat.textContent = `Dessin ${i + 1} sur ${ids.length}`; await plusTard(); if (moi !== ecranActuel()) return; const f = feuilles.get(id); faits.push({ ...f, brut: f.brut ?? f.traits, traits: await retracer(f, EPAISSEURS[voulu]) }); jauge.value = i + 1; }
+      await garderFeuilles(faits); ids.forEach(oublierSvg); retour();
+    } catch (e) { echec(e); }
+  });
+  const choisir = v => { voulu = v; for (const [k, b] of boutons) b.classList.toggle('active', k === v); };
+  for (const [nom, v] of choix) { const b = boutonTexte('', nom, () => v && choisir(v)); if (v) boutons.set(v, b); g.append(b); }
+  const faits = ids.filter(id => feuilles.get(id).brut);
+  montrer(true, 'Qualité des traits', creer('p', '', `Les traits sont redessinés en courbes bien lisses, tous de la même épaisseur. Les coloriages de Marius ne bougent pas.${ids.length > 1 ? ' Voici le premier dessin en exemple.' : ''}`), g, suite,
+    faits.length && boutonTexte('doux', 'Remettre les traits d\'origine', async () => { try { await garderFeuilles(faits.map(id => { const { brut, ...f } = feuilles.get(id); return { ...f, traits: brut }; })); faits.forEach(oublierSvg); retour(); } catch (e) { echec(e); } }), boutonTexte('doux', 'Retour', retour));
+  choisir(voulu); const moi = ecranActuel();
+  (async () => { for (const [i, [, v]] of choix.entries()) { await plusTard(); if (moi !== ecranActuel()) return; const f = v ? { ...modele, traits: await retracer(modele, EPAISSEURS[v]) } : modele; g.children[i].prepend(await vignetteFeuille(f)); } })().catch(e => console.warn('traits', e));
+}
 function montrerAlbum({ id }) {
   const a = albums.get(id), l = feuillesDe(id), ici = () => montrerAlbum(a), nom = creer('input'); nom.type = 'text'; nom.maxLength = 40; nom.value = a.nom;
   nom.addEventListener('change', () => { if (nom.value.trim()) garder('albums', { ...albums.get(id), nom: nom.value.trim() }).catch(echec); });
   const couverture = c => garder('albums', { ...albums.get(id), couverture: c }).then(ici, echec);
   montrer(true, a.nom, creer('h2', '', 'Nom de l\'album'), nom,
-    creer('h2', '', 'Image de couverture'), rangee(boutonTexte('doux', 'Choisir une image ou une photo', () => choisirFichier('image/*', async f => { patienter('Un instant…'); try { await couverture(await couvertureDepuis(await lireImage(f, 1600))); } catch (e) { echec(e); } })), a.couverture && boutonTexte('doux', 'Remettre le premier dessin', () => couverture(null))),
-    creer('h2', '', 'Feuilles'), l.length ? grille(l, f => f.numeros ? 'Cases et numéros' : 'Cases', vignetteFeuille, montrerFeuille) : creer('p', '', 'Cet album est vide : il n\'apparaît pas chez Marius.'),
+    creer('h2', '', 'Image de couverture'), rangee(boutonTexte('doux', 'Choisir un logo, une image ou une photo', () => choisirFichier('image/*', async f => { patienter('Un instant…'); try { await couverture(await couvertureDepuis(await lireImage(f, 1600))); } catch (e) { echec(e); } })), a.couverture && boutonTexte('doux', 'Remettre le premier dessin', () => couverture(null))),
+    creer('h2', '', 'Feuilles'), l.length && rangee(boutonTexte('doux', 'Trier par thème', () => trier(id, ici)), boutonTexte('doux', 'Améliorer les traits', () => embellir(l.map(f => f.id), ici))), l.length ? grille(l, f => f.numeros ? 'Cases et numéros' : 'Cases', vignetteFeuille, montrerFeuille) : creer('p', '', 'Cet album est vide : il n\'apparaît pas chez Marius.'),
     boutonTexte('danger', 'Supprimer cet album', () => {
       const ids = l.map(f => f.id), o = oeuvresDe(ids);
       confirmer('Supprimer cet album ?', `« ${a.nom} », ${pluriel(l.length, 'feuille', 'feuilles')} et ${pluriel(o.length, 'œuvre coloriée', 'œuvres coloriées')} dessus seront effacées.`, 'Oui, supprimer', async () => {
@@ -84,6 +133,7 @@ function montrerFeuille({ id }) {
   montrer(false, `${f.zones} zones`, vue,
     boutonTexte('fort', f.numeros ? 'Modifier les numéros' : 'Préparer « par numéros »', () => numeroter(f, n => changer({ numeros: n }), ici)),
     f.numeros && boutonTexte('doux', 'Enlever les numéros', async () => { try { await app.supprimer([...app.oeuvres.values()].filter(o => o.dessin === id && o.type === 'numeros').map(o => o.id)); await changer({ numeros: null }); } catch (e) { echec(e); } }),
+    boutonTexte('doux', 'Améliorer les traits', () => embellir([id], ici)),
     boutonTexte('doux', 'Prendre comme couverture de l\'album', async () => {
       try { const i = (await vignetteFeuille(f)).firstChild; await i.decode().catch(() => {}); const c = document.createElement('canvas'); c.width = 1000; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1000, 900); g.drawImage(i, 0, 0, 1000, 900); await garder('albums', { ...albums.get(f.album), couverture: await couvertureDepuis(c) }); montrerAlbum(albums.get(f.album)); } catch (e) { echec(e); }
     }),

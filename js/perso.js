@@ -2,7 +2,7 @@
 import { FICHES, RAYONS, oublierSvg } from './dessins.js';
 import { toutLire, ranger, enlever } from './stockage.js';
 export const feuilles = new Map(), albums = new Map();
-export const ALBUMS_MAX = 6;
+export const ALBUMS_MAX = 12;
 export const nouvelId = debut => `${debut}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 export const feuillesDe = album => [...feuilles.values()].filter(f => f.album === album).sort((a, b) => a.creeLe - b.creeLe);
 
